@@ -35,8 +35,18 @@ jobs:
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      # A plain clone instead of actions/checkout: this repository uses SHA-256 object names, which
+      # actions/checkout can't fetch. git clone picks up the format from GitHub by itself.
+      - name: Get the files
         if: steps.ready.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" clone --depth 1 --branch "${GITHUB_REF_NAME}" \
+            "https://github.com/${GITHUB_REPOSITORY}.git" site
+          git -C site log -1 --oneline
 
       - uses: actions/setup-node@v4
         if: steps.ready.outputs.go == 'true'
@@ -48,7 +58,9 @@ jobs:
         if: steps.ready.outputs.go == 'true'
         run: |
           mkdir dist
-          tar --exclude=./.git --exclude=./.github --exclude=./README.md --exclude=./dist -cf - . | tar -xf - -C dist
+          cd site
+          tar --exclude=./.git --exclude=./.github --exclude=./README.md --exclude=./dist -cf - . | tar -xf - -C ../dist
+          cd ..
           find dist -type f | sort
 
       - name: Make the Pages project the first time

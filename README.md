@@ -11,6 +11,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | --- | --- |
 | `index.html` | The home page that lists the games |
 | `snake/` | Snake |
+| `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
 | `icons/`, `manifest.webmanifest` | The icon and the settings for "Add to Home Screen" |
 | `_headers` | Extra security and caching headers (Cloudflare Pages reads this file) |
 | `404.html` | The page shown for a wrong link |

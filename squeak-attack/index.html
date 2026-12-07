@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Squeak Attack</title>
+  <meta name="theme-color" content="#008080">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <style>
+    :root { --face: #c0c0c0; --hi: #ffffff; --lo: #808080; --dk: #000000; --sel: #000080; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: #008080;
+      color: #000;
+      font: 12px/1.3 Tahoma, "MS Sans Serif", Verdana, Geneva, sans-serif;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .page {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: calc(6px + env(safe-area-inset-top)) 4px calc(8px + env(safe-area-inset-bottom));
+    }
+    .raised {
+      background: var(--face);
+      border: 2px solid;
+      border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+      box-shadow: inset -1px -1px var(--lo), inset 1px 1px #dfdfdf;
+    }
+    .sunken {
+      border: 2px solid;
+      border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+    }
+    .win { padding: 3px; }
+    .title {
+      height: 20px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 2px 0 3px;
+      background: linear-gradient(90deg, #000080, #1084d0);
+      color: #fff;
+      font-weight: bold;
+    }
+    .title .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title canvas { width: 16px; height: 16px; image-rendering: pixelated; }
+    .tbtn {
+      width: 18px; height: 16px;
+      display: inline-grid; place-items: center;
+      color: #000; text-decoration: none;
+      font: bold 12px/1 Tahoma, sans-serif;
+      border-width: 1px;
+    }
+    .menubar { display: flex; padding: 1px 0 2px; position: relative; z-index: 30; }
+    .mi { position: relative; }
+    .mi > span { display: block; padding: 3px 8px; cursor: default; }
+    .mi.open > span { background: var(--sel); color: #fff; }
+    .dd { display: none; position: absolute; top: 100%; left: 0; min-width: 190px; padding: 2px; box-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+    .mi.open .dd { display: block; }
+    .dd button {
+      display: flex; justify-content: space-between; gap: 16px;
+      width: 100%; padding: 5px 14px 5px 20px; position: relative;
+      background: none; border: 0; color: #000; font: inherit; text-align: left; cursor: default;
+    }
+    .dd button:hover:not(:disabled), .dd button:focus-visible { background: var(--sel); color: #fff; outline: none; }
+    .dd button.on::before { content: "\2713"; position: absolute; left: 6px; }
+    .dd button:disabled { color: var(--lo); text-shadow: 1px 1px #fff; }
+    .dd hr { border: 0; border-top: 1px solid var(--lo); border-bottom: 1px solid var(--hi); margin: 3px 2px; }
+    .dd kbd { font: inherit; }
+    .status {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 5px 6px; margin-bottom: 5px;
+    }
+    .grp { display: flex; align-items: center; gap: 5px; }
+    .lbl { font-size: 11px; }
+    .lcd {
+      background: #000; color: #ff2a1a;
+      font: bold 20px/1 "Courier New", Courier, monospace;
+      letter-spacing: 1px;
+      padding: 2px 3px 1px;
+      border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+    }
+    #clock { width: 34px; height: 34px; }
+    #lives { height: 20px; image-rendering: pixelated; }
+    .well { position: relative; line-height: 0; background: #000; }
+    #board { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+    .overlay {
+      position: absolute; inset: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: center;
+      line-height: 1.35; padding: 8px;
+    }
+    .overlay[hidden] { display: none; }
+    .dlg { padding: 3px; min-width: 230px; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; }
+    .dlg .body { padding: 12px 14px 6px; overflow: auto; }
+    .dlg .body p { margin: 0 0 8px; }
+    .dlg .body h3 { margin: 10px 0 4px; font-size: 12px; }
+    .dlg .body ul { margin: 0 0 8px; padding-left: 18px; }
+    .dlg .row { display: flex; justify-content: center; gap: 8px; padding: 8px 10px 10px; flex-wrap: wrap; }
+    .dlg.center .body { text-align: center; }
+    .btn {
+      min-width: 78px; padding: 5px 12px;
+      background: var(--face); color: #000; font: inherit;
+      border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+      box-shadow: inset -1px -1px var(--lo), inset 1px 1px #dfdfdf;
+    }
+    .btn.def { outline: 1px solid #000; outline-offset: 0; }
+    .btn:active:not(:disabled) { border-color: var(--dk) var(--hi) var(--hi) var(--dk); box-shadow: inset 1px 1px var(--lo); }
+    .btn:disabled { color: var(--lo); text-shadow: 1px 1px #fff; }
+    .btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+    .lvgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .lvgrid .btn { min-width: 0; padding: 6px 0; }
+    table.hs { border-collapse: collapse; margin: 0 auto 6px; min-width: 220px; }
+    table.hs td, table.hs th { padding: 2px 8px; text-align: left; }
+    table.hs td.n, table.hs th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    input.name { font: inherit; padding: 4px; width: 100%; margin-top: 6px; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); background: #fff; }
+    .pad { display: none; grid-template-columns: repeat(3, 68px); grid-template-rows: repeat(3, 56px); gap: 5px; padding: 6px; touch-action: none; }
+    body.touch .pad { display: grid; }
+    .pad button { font-size: 22px; line-height: 1; color: #000; padding: 0; touch-action: none; border-radius: 0; }
+    .pad button.diag { font-size: 18px; color: #333; }
+    .pad button.ctr { font-size: 12px; font-weight: bold; }
+    .pad button.down-state { border-color: var(--dk) var(--hi) var(--hi) var(--dk); box-shadow: inset 1px 1px var(--lo); }
+    .foot { color: #e8fff8; font-size: 11px; text-align: center; }
+    body.touch .foot { display: none; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="win raised" id="win">
+      <div class="title">
+        <canvas id="ticon" width="16" height="16"></canvas>
+        <span class="t" id="titleText">Squeak Attack</span>
+        <a class="tbtn raised" href="/" title="Back to Vaughn Games" aria-label="Close">&times;</a>
+      </div>
+      <nav class="menubar" id="menubar">
+        <div class="mi" data-menu="game"><span><u>G</u>ame</span>
+          <div class="dd raised">
+            <button data-act="new"><span>New game</span><kbd>F2</kbd></button>
+            <button data-act="pause" id="miPause"><span>Pause</span><kbd>P</kbd></button>
+            <button data-act="levels"><span>Choose level&hellip;</span></button>
+            <hr>
+            <button data-act="scores"><span>Best scores&hellip;</span></button>
+            <hr>
+            <button data-act="exit"><span>Back to Vaughn Games</span></button>
+          </div>
+        </div>
+        <div class="mi" data-menu="speed"><span><u>S</u>peed</span>
+          <div class="dd raised" id="speedMenu"></div>
+        </div>
+        <div class="mi" data-menu="options"><span><u>O</u>ptions</span>
+          <div class="dd raised">
+            <button data-act="sound" id="miSound"><span>Sound</span></button>
+            <button data-act="pad" id="miPad"><span>Arrow buttons</span></button>
+          </div>
+        </div>
+        <div class="mi" data-menu="help"><span><u>H</u>elp</span>
+          <div class="dd raised">
+            <button data-act="howto"><span>How to play</span><kbd>F1</kbd></button>
+            <button data-act="about"><span>About Squeak Attack</span></button>
+          </div>
+        </div>
+      </nav>
+      <div class="status sunken">
+        <div class="grp"><span class="lbl">Level</span><span class="lcd" id="lvl">01</span></div>
+        <div class="grp"><canvas id="clock" width="68" height="68" title="Time left for a bonus"></canvas></div>
+        <div class="grp"><canvas id="lives" width="80" height="16" title="Lives"></canvas></div>
+        <div class="grp"><span class="lcd" id="score">000000</span></div>
+      </div>
+      <div class="well sunken" id="well">
+        <canvas id="board"></canvas>
+        <div class="overlay" id="overlay" hidden></div>
+      </div>
+    </div>
+    <div class="pad raised" id="pad" aria-label="Arrow buttons">
+      <button class="raised diag" data-d="-1,-1" aria-label="Up left">&#9700;</button>
+      <button class="raised" data-d="0,-1" aria-label="Up">&#9650;</button>
+      <button class="raised diag" data-d="1,-1" aria-label="Up right">&#9701;</button>
+      <button class="raised" data-d="-1,0" aria-label="Left">&#9664;</button>
+      <button class="raised ctr" data-d="pause" aria-label="Pause">PAUSE</button>
+      <button class="raised" data-d="1,0" aria-label="Right">&#9654;</button>
+      <button class="raised diag" data-d="-1,1" aria-label="Down left">&#9699;</button>
+      <button class="raised" data-d="0,1" aria-label="Down">&#9660;</button>
+      <button class="raised diag" data-d="1,1" aria-label="Down right">&#9698;</button>
+    </div>
+    <div class="foot">Arrow keys move (Q E Z C or the number pad go diagonally) &middot; P pauses &middot; F2 starts a new game</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Constants ----------
+  const GAME_NAME = 'Squeak Attack';
+  const W = 23, H = 23, T = 16, CX = 11, CY = 11;
+  const FLOOR = 0, WALL = 1, BLOCK = 2, TRAP = 3, HOLE = 4, CHEESE = 5;
+  const DIRS8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const SPEEDS = [
+    { name: 'Slow', ms: 680 },
+    { name: 'Normal', ms: 500 },
+    { name: 'Fast', ms: 360 },
+    { name: 'Very fast', ms: 250 },
+  ];
+  const LEVELS = 30, START_LIVES = 3, EXTRA_LIFE_EVERY = 5000, MAX_SCORES = 5;
+  const STORE = 'squeakAttack.v1';
+
+  const $ = (s) => document.querySelector(s);
+
+  // ---------- Saved settings ----------
+  const save = { speed: 1, sound: true, pad: null, maxLevel: 1, scores: [], lastName: '' };
+  try { Object.assign(save, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fresh start */ }
+  if (!Array.isArray(save.scores)) save.scores = [];
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
+
+  // ---------- Sound (tiny synth, no files) ----------
+  let AC = null;
+  function audio() {
+    if (!save.sound) return null;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+    } catch (e) { return null; }
+    return AC;
+  }
+  function tone(f, dur, o = {}) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + (o.at || 0);
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = o.type || 'square';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(o.vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(a.destination);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  }
+  function noise(dur, vol = 0.12) {
+    const a = audio(); if (!a) return;
+    const len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = buf; g.gain.value = vol;
+    src.connect(g).connect(a.destination); src.start();
+  }
+  const sfx = {
+    push: () => tone(150, 0.05, { vol: 0.045 }),
+    bump: () => tone(75, 0.04, { vol: 0.035 }),
+    eat: () => { tone(700, 0.05); tone(1050, 0.07, { at: 0.05 }); },
+    trap: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, { at: i * 0.07 })),
+    spawn: () => tone(200, 0.16, { type: 'triangle', vol: 0.09, to: 420 }),
+    die: () => tone(900, 0.65, { type: 'sawtooth', vol: 0.045, to: 80 }),
+    snap: () => { noise(0.09, 0.2); tone(1700, 0.05, { vol: 0.05 }); },
+    sink: () => tone(520, 0.5, { type: 'triangle', vol: 0.09, to: 110 }),
+    fill: () => tone(130, 0.14, { type: 'triangle', vol: 0.12, to: 60 }),
+    clear: () => [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.52], [1047, 0.64]].forEach(([f, at]) => tone(f, 0.14, { at })),
+    over: () => [[392, 0], [330, 0.22], [262, 0.44], [196, 0.66]].forEach(([f, at]) => tone(f, 0.24, { at, type: 'triangle', vol: 0.09 })),
+    life: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.08, { at: i * 0.08 })),
+    hurry: () => [0, 0.15, 0.3].forEach((at) => tone(1250, 0.08, { at, vol: 0.04 })),
+  };
+
+  // ---------- Sprites (original pixel art, drawn in code) ----------
+  const PAL = {
+    k: '#161616', d: '#3b3b44', g: '#a3a3ad', G: '#74747e', p: '#f28da5', w: '#ffffff',
+    o: '#f0902c', O: '#b95c12', e: '#58d048',
+    y: '#f8d63e', Y: '#d9a91a', h: '#c48d0c',
+    s: '#cfd3db', b: '#6a4218', B: '#c48a52',
+  };
+  const MOUSE = [
+    '................',
+    '................',
+    '..........dd....',
+    '.........dppd...',
+    '.........dppd...',
+    '......ddddddgdd.',
+    '....ddggggggggd.',
+    '...dgggggggkgggd',
+    '...dggggggggggpp',
+    'p..dgggggggggdd.',
+    '.p.dGGgggggggd..',
+    '..pdGGGGGGGGd...',
+    '...ddddddddd....',
+    '....dd...dd.....',
+  ];
+  const CAT = [
+    'k...........k',
+    'kk.........kk',
+    'kok.......kok',
+    'kookkkkkkkook',
+    'koOoooOoooOok',
+    'kooekoookeook',
+    'kooekoookeook',
+    'kOoooopooooOk',
+    'wkoookkkoookw',
+    '.kooowwwoook.',
+    '..kkoowookk..',
+    '.koooowooook.',
+    '.koOoooooOok.',
+    '.koooooooook.',
+    '.kwwkkkkkwwk.',
+  ];
+  const CAT_SLEEP = CAT.map((r) => r.replace(/e/g, 'O'));
+  const CHEESE_MAP = [
+    '................',
+    '................',
+    '................',
+    '................',
+    '..........kk....',
+    '.......kkkyyk...',
+    '....kkkyyyyyyk..',
+    '..kkyyyyyyyyyyk.',
+    '..kyyyhyyyyyyyk.',
+    '..kyyhhyyyyhyyk.',
+    '..kyyyyyyyyhhyk.',
+    '..kyyyyhyyyyyyk.',
+    '..kYYYYYYYYYYYk.',
+    '..kkkkkkkkkkkkk.',
+  ];
+  const TRAP_MAP = [
+    '................',
+    '................',
+    '................',
+    '...ssssssssss...',
+    '...s........s...',
+    '...s........s...',
+    '...s...ss...s...',
+    '..bbbbbssbbbbb..',
+    '..bBBBBBBBBBBb..',
+    '..bBsBBBBBBsBb..',
+    '..bBBBByyBBBBb..',
+    '..bBBBByyBBBBb..',
+    '..bBBBBBBBBBBb..',
+    '..bbbbbbbbbbbb..',
+  ];
+  const TRAP_SPRUNG = [
+    '................', '................', '................', '................',
+    '................', '................', '................',
+    '..ssssssssssss..',
+    '..bbbbbbbbbbbb..',
+    '..bBBBBBBBBBBb..',
+    '..bsssssssssBb..',
+    '..bBBBBBBBBBBb..',
+    '..bBBBBBBBBBBb..',
+    '..bbbbbbbbbbbb..',
+  ];
+
+  function mk(fn) {
+    const c = document.createElement('canvas'); c.width = c.height = T;
+    const x = c.getContext('2d'); fn(x); return c;
+  }
+  function px(x, col, a, b, w = 1, h = 1) { x.fillStyle = col; x.fillRect(a, b, w, h); }
+  function fromMap(map, flip = false, base = null) {
+    return mk((x) => {
+      if (base) x.drawImage(base, 0, 0);
+      const h = map.length, w = Math.max(...map.map((r) => r.length));
+      const ox = Math.floor((T - w) / 2), oy = Math.floor((T - h) / 2);
+      map.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++) {
+          const col = PAL[row[i]]; if (!col) continue;
+          px(x, col, flip ? T - 1 - (ox + i) : ox + i, oy + j);
+        }
+      });
+    });
+  }
+  const SPR = {};
+  SPR.floor = mk((x) => {
+    px(x, '#e7ddbb', 0, 0, T, T);
+    [[3, 5], [11, 2], [7, 12], [13, 10], [1, 14]].forEach(([a, b]) => px(x, '#d6caa2', a, b));
+  });
+  SPR.wall = mk((x) => {
+    px(x, '#686d7c', 0, 0, T, T);
+    px(x, '#9ca2b2', 0, 0, T, 1); px(x, '#9ca2b2', 0, 0, 1, T);
+    px(x, '#383b44', 0, T - 1, T, 1); px(x, '#383b44', T - 1, 0, 1, T);
+    px(x, '#50545f', 1, 7, T - 2, 1);
+    px(x, '#50545f', 8, 1, 1, 6); px(x, '#50545f', 4, 8, 1, 7); px(x, '#50545f', 12, 8, 1, 7);
+    px(x, '#7d8291', 2, 2, 2, 1); px(x, '#7d8291', 10, 3, 2, 1); px(x, '#7d8291', 6, 10, 2, 1);
+  });
+  SPR.block = mk((x) => {
+    px(x, '#c4844a', 0, 0, T, T);
+    px(x, '#5a3412', 0, 0, T, 1); px(x, '#5a3412', 0, T - 1, T, 1); px(x, '#5a3412', 0, 0, 1, T); px(x, '#5a3412', T - 1, 0, 1, T);
+    px(x, '#ebb477', 1, 1, T - 2, 1); px(x, '#ebb477', 1, 1, 1, T - 2);
+    px(x, '#8a5424', 1, T - 2, T - 2, 1); px(x, '#8a5424', T - 2, 1, 1, T - 2);
+    px(x, '#9a6230', 2, 5, T - 4, 1); px(x, '#9a6230', 2, 10, T - 4, 1);
+    px(x, '#dca066', 2, 6, T - 4, 1); px(x, '#dca066', 2, 11, T - 4, 1);
+    [[3, 3], [12, 3], [3, 12], [12, 12]].forEach(([a, b]) => px(x, '#3a2208', a, b));
+  });
+  SPR.hole = mk((x) => {
+    x.drawImage(SPR.floor, 0, 0);
+    for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+      const v = ((i - 7.5) / 6.5) ** 2 + ((j - 8) / 5) ** 2;
+      if (v <= 0.75) px(x, j < 6 ? '#2c1d0c' : '#120b04', i, j);
+      else if (v <= 1.05) px(x, '#7d5a2c', i, j);
+    }
+  });
+  SPR.cheese = fromMap(CHEESE_MAP, false, SPR.floor);
+  SPR.trap = fromMap(TRAP_MAP, false, SPR.floor);
+  SPR.trapSprung = fromMap(TRAP_SPRUNG);
+  SPR.mouseR = fromMap(MOUSE);
+  SPR.mouseL = fromMap(MOUSE, true);
+  SPR.cat = fromMap(CAT);
+  SPR.catSleep = fromMap(CAT_SLEEP);
+  const TILE = [SPR.floor, SPR.wall, SPR.block, SPR.trap, SPR.hole, SPR.cheese];
+  $('#ticon').getContext('2d').drawImage(SPR.mouseR, 0, 0);
+
+  // ---------- The 30 levels ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const PATTERNS = [
+    'plain', 'plain', 'pillars', 'scatter', 'cross', 'ring', 'checker', 'diag', 'frame', 'rooms',
+    'pillars', 'rings', 'ring', 'scatter', 'cross', 'checker', 'frame', 'diag', 'rooms', 'rings',
+    'pillars', 'ring', 'cross', 'scatter', 'checker', 'frame', 'diag', 'rooms', 'rings', 'scatter',
+  ];
+  function levelParams(n) {
+    const cats = Math.min(4, 1 + Math.floor((n + 1) / 7));
+    const waves = Math.min(5, 2 + Math.floor((n - 1) / 8));
+    return {
+      cats, waves,
+      traps: n < 5 ? 0 : Math.min(10, Math.floor((n - 3) / 2)),
+      holes: n < 9 ? 0 : Math.min(6, Math.floor((n - 6) / 3)),
+      thin: n < 4 ? 0 : Math.min(0.22, (n - 3) * 0.009),
+      ringWalls: n < 15 ? 0 : Math.floor((n - 12) / 3),
+      speed: Math.max(0.66, 1 - (n - 1) * 0.012),
+      wander: Math.max(0.04, 0.3 - n * 0.009),
+      time: 60 + waves * 30,
+    };
+  }
+  function buildLevel(n) {
+    const p = levelParams(n), rnd = mulberry32(4242 + n * 7919), g = new Uint8Array(W * H);
+    const at = (x, y) => y * W + x;
+    const cheb = (x, y) => Math.max(Math.abs(x - CX), Math.abs(y - CY));
+    const F0 = 3, F1 = W - 4;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) g[at(x, y)] = WALL;
+      else if (x >= F0 && x <= F1 && y >= F0 && y <= F1) g[at(x, y)] = BLOCK;
+    }
+    const pat = PATTERNS[n - 1];
+    for (let y = F0; y <= F1; y++) for (let x = F0; x <= F1; x++) {
+      const fx = x - F0, fy = y - F0, d = cheb(x, y), r = rnd();
+      let w = false;
+      switch (pat) {
+        case 'pillars': w = fx % 4 === 2 && fy % 4 === 2; break;
+        case 'scatter': w = r < 0.05 + n * 0.002; break;
+        case 'cross': w = (x === CX || y === CY) && d > 2 && d % 3 !== 0; break;
+        case 'ring': w = d === 5 && x !== CX && y !== CY && !(Math.abs(x - CX) === 5 && Math.abs(y - CY) === 5) && r > 0.12; break;
+        case 'checker': w = fx % 3 === 1 && fy % 3 === 1 && (fx + fy) % 2 === 0; break;
+        case 'diag': w = ((x + y) % 5 === 0 || (x - y + 50) % 7 === 0) && r < 0.6; break;
+        case 'frame': w = (fx === 0 || fy === 0 || fx === 16 || fy === 16) && (fx + fy) % 4 !== 2; break;
+        case 'rooms': w = (fx === 5 || fx === 11 || fy === 5 || fy === 11) && r < 0.55; break;
+        case 'rings': w = (d === 3 || d === 6) && r < 0.7; break;
+      }
+      if (w) g[at(x, y)] = WALL;
+    }
+    for (let y = F0; y <= F1; y++) for (let x = F0; x <= F1; x++) {
+      if (g[at(x, y)] === BLOCK && rnd() < p.thin) g[at(x, y)] = FLOOR;
+    }
+    const pick = (ok) => {
+      for (let tries = 0; tries < 500; tries++) {
+        const x = 1 + Math.floor(rnd() * (W - 2)), y = 1 + Math.floor(rnd() * (H - 2));
+        if (ok(x, y)) return [x, y];
+      }
+      return null;
+    };
+    for (let k = 0; k < p.ringWalls; k++) {
+      const c = pick((x, y) => cheb(x, y) >= 9 && g[at(x, y)] === FLOOR);
+      if (c) g[at(c[0], c[1])] = WALL;
+    }
+    for (let y = CY - 1; y <= CY + 1; y++) for (let x = CX - 1; x <= CX + 1; x++) if (g[at(x, y)] === WALL) g[at(x, y)] = BLOCK;
+    g[at(CX, CY)] = FLOOR;
+    for (let k = 0; k < p.traps; k++) {
+      const c = pick((x, y) => cheb(x, y) >= 3 && (g[at(x, y)] === BLOCK || g[at(x, y)] === FLOOR));
+      if (c) g[at(c[0], c[1])] = TRAP;
+    }
+    for (let k = 0; k < p.holes; k++) {
+      const c = pick((x, y) => cheb(x, y) >= 3 && (g[at(x, y)] === BLOCK || g[at(x, y)] === FLOOR));
+      if (c) g[at(c[0], c[1])] = HOLE;
+    }
+    return { grid: g, p };
+  }
+
+  // ---------- Game state ----------
+  let G = null;
+
+  function newGame(startLevel = 1) {
+    closeMenus();
+    G = { score: 0, lives: START_LIVES, nextLife: EXTRA_LIFE_EVERY };
+    loadLevel(startLevel);
+  }
+
+  function loadLevel(n) {
+    const L = buildLevel(n);
+    Object.assign(G, {
+      level: n, grid: L.grid, p: L.p, cats: [],
+      mouse: { x: CX, y: CY, face: 1, sunk: 0 },
+      wave: 0, waves: L.p.waves, timeMax: L.p.time, time: L.p.time, hurry: false,
+      catAcc: 0, nextWaveIn: 0, state: 'ready', deadT: 0, deathKind: null, trapAt: null, flash: 0,
+    });
+    spawnWave(true);
+    updateHUD();
+    showReady();
+  }
+
+  const catAt = (x, y) => G.cats.find((c) => c.x === x && c.y === y);
+  const isMouse = (x, y) => G.mouse.x === x && G.mouse.y === y;
+
+  function spawnWave(quiet) {
+    G.wave++;
+    const lists = [[], [], []];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (G.grid[y * W + x] !== FLOOR || catAt(x, y) || isMouse(x, y)) continue;
+      let free = 0;
+      for (const [dx, dy] of DIRS8) if (G.grid[(y + dy) * W + x + dx] === FLOOR) free++;
+      const d = Math.max(Math.abs(x - G.mouse.x), Math.abs(y - G.mouse.y));
+      if (free >= 3 && d >= 7) lists[0].push([x, y]);
+      else if (free >= 2 && d >= 4) lists[1].push([x, y]);
+      else if (free >= 1 && d >= 2) lists[2].push([x, y]);
+    }
+    const now = performance.now();
+    for (let k = 0; k < G.p.cats; k++) {
+      const list = lists.find((l) => l.length);
+      if (!list) break;
+      const [x, y] = list.splice(Math.floor(Math.random() * list.length), 1)[0];
+      G.cats.push({ x, y, stuck: false, born: now });
+    }
+    if (!quiet) sfx.spawn();
+    updateHUD();
+    if (!G.cats.length) {
+      if (G.wave >= G.waves) levelClear(); else G.nextWaveIn = 1200;
+    }
+  }
+
+  function catInterval() {
+    return SPEEDS[save.speed].ms * G.p.speed * (G.hurry ? 0.7 : 1);
+  }
+
+  function catMoves(c) {
+    const res = [];
+    for (const [dx, dy] of DIRS8) {
+      const nx = c.x + dx, ny = c.y + dy;
+      if (isMouse(nx, ny) && G.state === 'play') { res.push([nx, ny, true]); continue; }
+      if (G.grid[ny * W + nx] !== FLOOR || catAt(nx, ny)) continue;
+      res.push([nx, ny, false]);
+    }
+    return res;
+  }
+
+  function distMap() {
+    const d = new Int16Array(W * H).fill(-1), q = [];
+    const s = G.mouse.y * W + G.mouse.x;
+    d[s] = 0; q.push(s);
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of DIRS8) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (d[j] >= 0 || G.grid[j] !== FLOOR) continue;
+        d[j] = d[i] + 1; q.push(j);
+      }
+    }
+    return d;
+  }
+
+  function catTick() {
+    const d = distMap();
+    const order = G.cats.slice().sort(() => Math.random() - 0.5);
+    for (const c of order) {
+      const m = catMoves(c);
+      if (!m.length) continue;
+      const hit = m.find((v) => v[2]);
+      if (hit) { c.x = hit[0]; c.y = hit[1]; killMouse('cat'); return; }
+      let pick = null;
+      if (Math.random() < G.p.wander) pick = m[Math.floor(Math.random() * m.length)];
+      else {
+        let best = Infinity;
+        for (const v of m) {
+          const dv = d[v[1] * W + v[0]];
+          const sc = (dv >= 0 ? dv : 100 + Math.hypot(v[0] - G.mouse.x, v[1] - G.mouse.y)) + Math.random() * 0.01;
+          if (sc < best) { best = sc; pick = v; }
+        }
+      }
+      c.x = pick[0]; c.y = pick[1];
+    }
+    checkTrapped();
+  }
+
+  function checkTrapped() {
+    if (!G.cats.length || G.state !== 'play') return;
+    let all = true;
+    for (const c of G.cats) { c.stuck = catMoves(c).length === 0; if (!c.stuck) all = false; }
+    if (all) trapWave();
+  }
+
+  function trapWave() {
+    for (const c of G.cats) G.grid[c.y * W + c.x] = CHEESE;
+    G.cats = [];
+    G.flash = 350;
+    sfx.trap();
+    if (G.wave >= G.waves) setTimeout(() => { if (G && G.state === 'play') levelClear(); }, 450);
+    else G.nextWaveIn = 1500;
+    updateHUD();
+  }
+
+  function addScore(v) {
+    G.score += v;
+    while (G.score >= G.nextLife) { G.lives++; G.nextLife += EXTRA_LIFE_EVERY; sfx.life(); }
+    updateHUD();
+  }
+
+  function tryMove(dx, dy) {
+    if (!G) return;
+    if (G.state === 'ready') { startPlay(); return; }
+    if (G.state !== 'play') return;
+    const m = G.mouse;
+    if (dx) m.face = dx;
+    if (m.sunk > 0) { sfx.bump(); return; }
+    const nx = m.x + dx, ny = m.y + dy, i = ny * W + nx, c = G.grid[i];
+    if (catAt(nx, ny)) { m.x = nx; m.y = ny; killMouse('cat'); return; }
+    if (c === WALL) { sfx.bump(); return; }
+    if (c === BLOCK) {
+      let ex = nx, ey = ny;
+      while (G.grid[ey * W + ex] === BLOCK) { ex += dx; ey += dy; }
+      const e = ey * W + ex, ec = G.grid[e];
+      if (catAt(ex, ey) || (ec !== FLOOR && ec !== HOLE)) { sfx.bump(); return; }
+      G.grid[e] = ec === HOLE ? FLOOR : BLOCK;
+      G.grid[i] = FLOOR;
+      if (ec === HOLE) sfx.fill(); else sfx.push();
+    }
+    m.x = nx; m.y = ny;
+    const now = G.grid[i];
+    if (now === CHEESE) { G.grid[i] = FLOOR; sfx.eat(); addScore(100); }
+    else if (now === TRAP) { G.grid[i] = FLOOR; G.trapAt = [nx, ny]; killMouse('trap'); return; }
+    else if (now === HOLE) { m.sunk = 3000; sfx.sink(); }
+    checkTrapped();
+  }
+
+  function killMouse(kind) {
+    if (G.state !== 'play') return;
+    G.state = 'dying';
+    G.deathKind = kind;
+    G.deadT = 1700;
+    G.lives--;
+    if (kind === 'trap') sfx.snap();
+    sfx.die();
+    updateHUD();
+  }
+
+  function afterDeath() {
+    if (G.lives <= 0) { gameOver(false); return; }
+    const cands = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (G.grid[y * W + x] !== FLOOR || catAt(x, y)) continue;
+      let near = 99;
+      for (const c of G.cats) near = Math.min(near, Math.max(Math.abs(c.x - x), Math.abs(c.y - y)));
+      cands.push([x, y, Math.min(near, 8) * 10 - Math.max(Math.abs(x - CX), Math.abs(y - CY))]);
+    }
+    cands.sort((a, b) => b[2] - a[2]);
+    if (cands.length) { G.mouse.x = cands[0][0]; G.mouse.y = cands[0][1]; }
+    G.mouse.sunk = 0;
+    G.trapAt = null;
+    G.deathKind = null;
+    G.catAcc = -900;
+    G.state = 'play';
+    checkTrapped();
+  }
+
+  function levelClear() {
+    if (G.state !== 'play') return;
+    G.state = 'clear';
+    let cheese = 0;
+    for (let i = 0; i < W * H; i++) if (G.grid[i] === CHEESE) cheese++;
+    const tb = Math.ceil(G.time) * 10, cb = cheese * 50;
+    addScore(tb + cb);
+    save.maxLevel = Math.max(save.maxLevel, Math.min(LEVELS, G.level + 1));
+    persist();
+    setTimeout(() => sfx.clear(), 150);
+    if (G.level >= LEVELS) {
+      dialog({
+        title: 'You did it!',
+        body: `<p><b>All ${LEVELS} levels cleared!</b></p><p>Time bonus: ${tb}<br>Leftover cheese: ${cb}</p><p>Final score: <b>${G.score}</b></p>`,
+        buttons: [{ label: 'OK', def: true, fn: () => gameOver(true) }],
+      });
+      return;
+    }
+    dialog({
+      title: `Level ${G.level} cleared`,
+      body: `<p>Time bonus: ${tb}<br>Leftover cheese: ${cb}</p><p>Score: <b>${G.score}</b></p>`,
+      buttons: [{ label: 'Next level', def: true, fn: () => loadLevel(G.level + 1) }],
+    });
+  }
+
+  function gameOver(won) {
+    G.state = 'over';
+    if (!won) sfx.over();
+    const sc = G.score, lv = G.level;
+    const sorted = save.scores.slice().sort((a, b) => b.score - a.score);
+    const qualifies = sc > 0 && (sorted.length < MAX_SCORES || sc > sorted[MAX_SCORES - 1].score);
+    if (qualifies) {
+      dialog({
+        title: won ? 'You win!' : 'Game over',
+        body: `<p>${won ? 'What a mouse!' : 'The cats got you.'} Score: <b>${sc}</b></p><p>That's a best score! Type your name:</p>`,
+        input: save.lastName || '',
+        buttons: [{
+          label: 'OK', def: true, fn: (name) => {
+            name = (name || '').trim().slice(0, 14) || 'Mouse';
+            save.lastName = name;
+            save.scores.push({ name, score: sc, level: lv });
+            save.scores.sort((a, b) => b.score - a.score);
+            save.scores = save.scores.slice(0, MAX_SCORES);
+            persist();
+            showScores(true);
+          },
+        }],
+      });
+    } else {
+      dialog({
+        title: won ? 'You win!' : 'Game over',
+        body: `<p>${won ? 'What a mouse!' : 'The cats got you.'}</p><p>Score: <b>${sc}</b> &middot; Level ${lv}</p>`,
+        buttons: [{ label: 'Play again', def: true, fn: () => newGame(1) }, { label: 'Best scores', fn: () => showScores(true) }],
+      });
+    }
+  }
+
+  function startPlay() {
+    if (!G || G.state !== 'ready') return;
+    closeDialog();
+    G.state = 'play';
+    G.catAcc = -400;
+    audio();
+  }
+
+  function pause() {
+    if (!G || G.state !== 'play') return;
+    G.state = 'paused';
+    dialog({ title: 'Paused', body: '<p>The cats are waiting.</p>', buttons: [{ label: 'Resume', def: true, fn: resume }] });
+  }
+  function resume() {
+    if (!G || G.state !== 'paused') return;
+    closeDialog();
+    G.state = 'play';
+  }
+  function togglePause() { if (!G) return; if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); }
+
+  // ---------- Loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(100, now - last); last = now;
+    if (G) update(dt);
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  function update(dt) {
+    if (G.flash > 0) G.flash -= dt;
+    if (G.state === 'play') {
+      if (!G.hurry) {
+        G.time -= dt / 1000;
+        if (G.time <= 0) { G.time = 0; G.hurry = true; sfx.hurry(); }
+      }
+      if (G.mouse.sunk > 0) G.mouse.sunk = Math.max(0, G.mouse.sunk - dt);
+      if (G.nextWaveIn > 0) { G.nextWaveIn -= dt; if (G.nextWaveIn <= 0) { G.nextWaveIn = 0; spawnWave(false); } }
+      G.catAcc += dt;
+      const iv = catInterval();
+      if (G.catAcc >= iv) { G.catAcc = Math.min(G.catAcc - iv, iv); catTick(); }
+    } else if (G.state === 'dying') {
+      G.deadT -= dt;
+      if (G.deadT <= 0) afterDeath();
+    }
+  }
+
+  // ---------- Drawing ----------
+  const cv = $('#board'), ctx = cv.getContext('2d');
+  cv.width = W * T; cv.height = H * T;
+  ctx.imageSmoothingEnabled = false;
+
+  function draw(now) {
+    if (!G) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) ctx.drawImage(x === 0 || y === 0 || x === W - 1 || y === H - 1 ? SPR.wall : SPR.floor, x * T, y * T);
+      drawClock(); return;
+    }
+    const g = G.grid;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) ctx.drawImage(TILE[g[y * W + x]], x * T, y * T);
+    if (G.trapAt) ctx.drawImage(SPR.trapSprung, G.trapAt[0] * T, G.trapAt[1] * T);
+
+    const m = G.mouse;
+    let showMouse = true;
+    if (G.state === 'dying') showMouse = Math.floor(now / 120) % 2 === 0;
+    if (m.sunk > 0 && m.sunk < 900) showMouse = Math.floor(now / 100) % 2 === 0;
+    if (showMouse && G.state !== 'over') {
+      const s = m.face < 0 ? SPR.mouseL : SPR.mouseR;
+      if (m.sunk > 0) {
+        ctx.save(); ctx.beginPath(); ctx.rect(m.x * T, m.y * T, T, T); ctx.clip();
+        ctx.drawImage(s, m.x * T, m.y * T + 5); ctx.restore();
+      } else ctx.drawImage(s, m.x * T, m.y * T);
+    }
+    for (const c of G.cats) {
+      if (now - c.born < 700 && Math.floor(now / 90) % 2) continue;
+      ctx.drawImage(c.stuck ? SPR.catSleep : SPR.cat, c.x * T, c.y * T);
+    }
+    if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,200,${(G.flash / 350) * 0.35})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (G.hurry && G.state === 'play' && Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,0,0,0.06)'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    drawClock();
+  }
+
+  const clk = $('#clock'), cctx = clk.getContext('2d');
+  function drawClock() {
+    const s = clk.width, r = s / 2 - 3, c = s / 2;
+    const f = G ? 1 - G.time / G.timeMax : 0;
+    cctx.clearRect(0, 0, s, s);
+    cctx.fillStyle = G && G.hurry ? '#ffb0b0' : '#ffffff';
+    cctx.beginPath(); cctx.arc(c, c, r, 0, Math.PI * 2); cctx.fill();
+    if (f > 0 && f < 1) {
+      cctx.fillStyle = '#ffd9d0';
+      cctx.beginPath(); cctx.moveTo(c, c); cctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); cctx.closePath(); cctx.fill();
+    }
+    cctx.lineWidth = 3; cctx.strokeStyle = '#000';
+    cctx.beginPath(); cctx.arc(c, c, r, 0, Math.PI * 2); cctx.stroke();
+    cctx.lineWidth = 2;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2, r1 = k % 3 ? r - 5 : r - 9;
+      cctx.beginPath(); cctx.moveTo(c + Math.sin(a) * r1, c - Math.cos(a) * r1); cctx.lineTo(c + Math.sin(a) * (r - 2), c - Math.cos(a) * (r - 2)); cctx.stroke();
+    }
+    const a = f * Math.PI * 2;
+    cctx.strokeStyle = '#c00000'; cctx.lineWidth = 3;
+    cctx.beginPath(); cctx.moveTo(c, c); cctx.lineTo(c + Math.sin(a) * (r - 6), c - Math.cos(a) * (r - 6)); cctx.stroke();
+    cctx.fillStyle = '#000'; cctx.beginPath(); cctx.arc(c, c, 3, 0, Math.PI * 2); cctx.fill();
+  }
+
+  const livesCv = $('#lives'), lctx = livesCv.getContext('2d');
+  function updateHUD() {
+    const lv = G ? G.level : 1;
+    $('#lvl').textContent = String(lv).padStart(2, '0');
+    $('#score').textContent = String(G ? Math.min(G.score, 999999) : 0).padStart(6, '0');
+    const n = G ? Math.max(0, G.lives) : START_LIVES;
+    const shown = Math.min(n, 5);
+    livesCv.width = Math.max(1, shown) * 16;
+    livesCv.style.width = Math.max(1, shown) * 20 + 'px';
+    lctx.clearRect(0, 0, livesCv.width, 16);
+    for (let k = 0; k < shown; k++) lctx.drawImage(SPR.mouseR, k * 16, 1);
+    livesCv.title = `${n} ${n === 1 ? 'life' : 'lives'}`;
+    $('#titleText').textContent = G && G.wave ? `${GAME_NAME} - Level ${lv}, wave ${Math.min(G.wave, G.waves)} of ${G.waves}` : GAME_NAME;
+    $('#miPause').disabled = !G || (G.state !== 'play' && G.state !== 'paused');
+  }
+
+  // ---------- Dialogs ----------
+  const ov = $('#overlay');
+  let dlgDefault = null;
+  function dialog({ title, body, buttons = [], input = null, wide = false }) {
+    ov.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'dlg raised' + (wide ? '' : ' center');
+    box.setAttribute('role', 'dialog');
+    box.innerHTML = `<div class="title"><span class="t"></span></div><div class="body">${body}</div><div class="row"></div>`;
+    box.querySelector('.t').textContent = title;
+    let inp = null;
+    if (input !== null) {
+      inp = document.createElement('input');
+      inp.className = 'name'; inp.maxLength = 14; inp.value = input; inp.autocomplete = 'off';
+      box.querySelector('.body').appendChild(inp);
+    }
+    const row = box.querySelector('.row');
+    dlgDefault = null;
+    for (const b of buttons) {
+      const el = document.createElement('button');
+      el.className = 'btn' + (b.def ? ' def' : '');
+      el.textContent = b.label;
+      const run = () => { closeDialog(); b.fn && b.fn(inp ? inp.value : undefined); };
+      el.addEventListener('click', run);
+      if (b.def) dlgDefault = run;
+      row.appendChild(el);
+    }
+    ov.appendChild(box);
+    ov.hidden = false;
+    if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    return box;
+  }
+  function closeDialog() { ov.hidden = true; ov.innerHTML = ''; dlgDefault = null; }
+  const dialogOpen = () => !ov.hidden;
+
+  function showReady() {
+    const p = G.p;
+    dialog({
+      title: `Level ${G.level}`,
+      body: `<p><b>Level ${G.level} of ${LEVELS}</b></p><p>${p.waves} waves of ${p.cats} ${p.cats === 1 ? 'cat' : 'cats'}</p><p>Press an arrow key or tap Start.</p>`,
+      buttons: [{ label: 'Start', def: true, fn: () => { G.state = 'ready'; startPlay(); } }],
+    });
+  }
+
+  function showScores(afterGame) {
+    const list = save.scores.slice().sort((a, b) => b.score - a.score);
+    const rows = list.length
+      ? list.map((s, i) => `<tr><td>${i + 1}.</td><td>${esc(s.name)}</td><td class="n">${s.level}</td><td class="n">${s.score}</td></tr>`).join('')
+      : '<tr><td colspan="4">No scores yet.</td></tr>';
+    dialog({
+      title: 'Best scores',
+      body: `<table class="hs"><tr><th></th><th>Name</th><th class="n">Level</th><th class="n">Score</th></tr>${rows}</table>`,
+      buttons: afterGame
+        ? [{ label: 'Play again', def: true, fn: () => newGame(1) }]
+        : [{ label: 'OK', def: true, fn: resumeAfterMenu },
+           { label: 'Clear', fn: () => { save.scores = []; persist(); showScores(false); } }],
+    });
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function showLevels() {
+    const box = dialog({
+      title: 'Choose level',
+      body: `<p>Start a new game at any level you have reached.</p><div class="lvgrid"></div>`,
+      buttons: [{ label: 'Cancel', def: true, fn: resumeAfterMenu }],
+    });
+    const grid = box.querySelector('.lvgrid');
+    for (let n = 1; n <= LEVELS; n++) {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = n; b.disabled = n > save.maxLevel;
+      b.addEventListener('click', () => { closeDialog(); newGame(n); });
+      grid.appendChild(b);
+    }
+  }
+
+  function showHelp() {
+    dialog({
+      title: 'How to play',
+      wide: true,
+      body: `
+        <p>You are the mouse. Push the wooden crates to box in the cats. When every cat on the board is boxed in and can't move, they all turn into cheese. Eat the cheese for 100 points each.</p>
+        <h3>Moving</h3>
+        <ul>
+          <li>Arrow keys or W A S D move. Q E Z C, or 7 9 1 3 on the number pad, move diagonally.</li>
+          <li>On a phone, use the arrow buttons under the board.</li>
+          <li>You can push a whole row of crates at once, as long as there is an empty space at the end.</li>
+          <li>Gray stone walls never move.</li>
+        </ul>
+        <h3>Watch out for</h3>
+        <ul>
+          <li><b>Cats</b>: if one reaches you, you lose a life.</li>
+          <li><b>Mousetraps</b>: step on one and it snaps.</li>
+          <li><b>Holes</b>: you get stuck for a few seconds. Push a crate into a hole to fill it.</li>
+        </ul>
+        <h3>Scoring</h3>
+        <ul>
+          <li>Clear every wave of cats to finish the level. There are ${LEVELS} levels.</li>
+          <li>Time left on the clock is a bonus. When it runs out, the cats speed up.</li>
+          <li>Cheese still on the board at the end is worth 50.</li>
+          <li>An extra life every ${EXTRA_LIFE_EVERY} points.</li>
+        </ul>`,
+      buttons: [{ label: 'OK', def: true, fn: resumeAfterMenu }],
+    });
+  }
+  function showAbout() {
+    dialog({
+      title: 'About',
+      body: `<p><b>${GAME_NAME}</b></p><p>A cat-and-mouse crate-pushing puzzle.<br>Made for Vaughn Games.</p>`,
+      buttons: [{ label: 'OK', def: true, fn: resumeAfterMenu }],
+    });
+  }
+
+  // When a menu dialog closes, go back to where we were.
+  let menuReturn = null;
+  function resumeAfterMenu() {
+    const r = menuReturn; menuReturn = null;
+    if (!G) return;
+    if (r === 'ready') showReady();
+    else if (r === 'paused-by-menu') { G.state = 'play'; }
+    else if (r === 'paused') { G.state = 'play'; pause(); }
+  }
+  function enterMenuDialog() {
+    if (!G) { menuReturn = null; return; }
+    if (G.state === 'play') { G.state = 'paused'; menuReturn = 'paused-by-menu'; }
+    else if (G.state === 'paused') { menuReturn = 'paused'; }
+    else menuReturn = G.state;
+  }
+
+  // ---------- Menus ----------
+  const menubar = $('#menubar');
+  function closeMenus() { menubar.querySelectorAll('.mi.open').forEach((m) => m.classList.remove('open')); }
+  menubar.querySelectorAll('.mi > span').forEach((sp) => {
+    sp.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mi = sp.parentElement, was = mi.classList.contains('open');
+      closeMenus();
+      if (!was) { mi.classList.add('open'); refreshMenus(); if (G && G.state === 'play') pause(); }
+    });
+    sp.addEventListener('mouseenter', () => {
+      if (menubar.querySelector('.mi.open') && !sp.parentElement.classList.contains('open')) { closeMenus(); sp.parentElement.classList.add('open'); refreshMenus(); }
+    });
+  });
+  document.addEventListener('click', (e) => { if (!menubar.contains(e.target)) closeMenus(); });
+
+  const speedMenu = $('#speedMenu');
+  SPEEDS.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.dataset.act = 'speed'; b.dataset.v = i;
+    b.innerHTML = `<span>${s.name}</span>`;
+    speedMenu.appendChild(b);
+  });
+
+  function refreshMenus() {
+    speedMenu.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === save.speed));
+    $('#miSound').classList.toggle('on', !!save.sound);
+    $('#miPad').classList.toggle('on', document.body.classList.contains('touch'));
+    $('#miPause').disabled = !G || (G.state !== 'play' && G.state !== 'paused');
+  }
+
+  menubar.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b || b.disabled) return;
+    closeMenus();
+    // A menu click on a playing game has already paused it, with its own dialog.
+    const fromPause = G && G.state === 'paused';
+    const act = b.dataset.act;
+    if (act === 'new') { newGame(1); return; }
+    if (act === 'pause') { togglePause(); return; }
+    if (act === 'exit') { location.href = '/'; return; }
+    if (act === 'speed') { save.speed = +b.dataset.v; persist(); refreshMenus(); return; }
+    if (act === 'sound') { save.sound = !save.sound; persist(); refreshMenus(); if (save.sound) sfx.eat(); return; }
+    if (act === 'pad') {
+      save.pad = !document.body.classList.contains('touch');
+      persist(); layout(); refreshMenus(); return;
+    }
+    if (fromPause) { menuReturn = 'paused'; } else enterMenuDialog();
+    if (act === 'scores') showScores(false);
+    else if (act === 'levels') showLevels();
+    else if (act === 'howto') showHelp();
+    else if (act === 'about') showAbout();
+  });
+
+  // ---------- Input ----------
+  const KEYS = {
+    ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0],
+    KeyQ: [-1, -1], KeyE: [1, -1], KeyZ: [-1, 1], KeyC: [1, 1],
+    Numpad8: [0, -1], Numpad2: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0],
+    Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
+    Home: [-1, -1], PageUp: [1, -1], End: [-1, 1], PageDown: [1, 1],
+  };
+  let lastKeyMove = 0;
+  document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') {
+      if (e.key === 'Enter' && dlgDefault) { e.preventDefault(); dlgDefault(); }
+      return;
+    }
+    if (e.key === 'F2') { e.preventDefault(); newGame(1); return; }
+    if (e.key === 'F1') { e.preventDefault(); if (!dialogOpen() || (G && G.state === 'paused')) { closeMenus(); if (G && G.state === 'play') { G.state = 'paused'; menuReturn = 'paused-by-menu'; } else enterMenuDialog(); showHelp(); } return; }
+    if (e.key === 'Escape') { closeMenus(); if (G && G.state === 'paused' && dialogOpen()) resume(); return; }
+    if (e.code === 'KeyP' || e.code === 'Pause') { e.preventDefault(); togglePause(); return; }
+    const d = KEYS[e.code] || KEYS[e.key];
+    if (d) {
+      e.preventDefault();
+      if (G && G.state === 'ready') { startPlay(); return; }
+      if (dialogOpen()) return;
+      const t = performance.now();
+      if (t - lastKeyMove < 55) return;
+      lastKeyMove = t;
+      tryMove(d[0], d[1]);
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && dlgDefault) { e.preventDefault(); dlgDefault(); }
+  });
+
+  // On-screen arrows, with hold-to-repeat.
+  let repTimer = null;
+  const stopRep = () => { clearTimeout(repTimer); repTimer = null; document.querySelectorAll('.pad .down-state').forEach((b) => b.classList.remove('down-state')); };
+  document.querySelectorAll('#pad button').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio();
+      stopRep();
+      if (btn.dataset.d === 'pause') {
+        if (G && G.state === 'ready') startPlay();
+        else if (G && G.state === 'paused' && dialogOpen()) resume();
+        else togglePause();
+        return;
+      }
+      const [dx, dy] = btn.dataset.d.split(',').map(Number);
+      btn.classList.add('down-state');
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+      if (G && G.state === 'ready') { startPlay(); return; }
+      if (dialogOpen()) return;
+      tryMove(dx, dy);
+      repTimer = setTimeout(function rep() { tryMove(dx, dy); repTimer = setTimeout(rep, 130); }, 320);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, stopRep));
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  cv.addEventListener('pointerdown', () => { if (G && G.state === 'ready') startPlay(); });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopRep(); pause(); } });
+  window.addEventListener('blur', () => { stopRep(); pause(); });
+
+  // ---------- Layout ----------
+  function layout() {
+    const touch = save.pad === null || save.pad === undefined
+      ? matchMedia('(pointer: coarse)').matches
+      : !!save.pad;
+    document.body.classList.toggle('touch', touch);
+    const padH = touch ? 3 * 56 + 2 * 5 + 16 + 10 : 0;
+    const chrome = 20 + 24 + 52 + 22 + (touch ? 0 : 26) + 20;
+    const availW = Math.min(window.innerWidth, document.documentElement.clientWidth || 9999) - 18;
+    const availH = window.innerHeight - chrome - padH;
+    let s = Math.max(184, Math.min(availW, availH, W * T * 2));
+    s = Math.floor(s / W) * W;
+    cv.style.width = cv.style.height = s + 'px';
+    const padW = Math.min(76, Math.floor((Math.min(s, availW) - 30) / 3));
+    $('#pad').style.gridTemplateColumns = `repeat(3, ${Math.max(56, padW)}px)`;
+  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', () => setTimeout(layout, 200));
+
+  // For automated checks only: open the page with #test to reach the game state.
+  if (location.hash === '#test') window.__squeak = { get G() { return G; }, tryMove, catTick, consts: { FLOOR, WALL, BLOCK, TRAP, HOLE, CHEESE, W } };
+
+  // ---------- Start ----------
+  layout();
+  refreshMenus();
+  updateHUD();
+  requestAnimationFrame(frame);
+  newGame(1);
+})();
+</script>
+</body>
+</html>

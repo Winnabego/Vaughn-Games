@@ -40,7 +40,9 @@ jobs:
         if: steps.ready.outputs.go == 'true'
         run: |
           t="$CLOUDFLARE_API_TOKEN"; a="$CLOUDFLARE_ACCOUNT_ID"
-          echo "Token length: ${#t} characters (a Cloudflare API token is usually 40)."
+          echo "Token length: ${#t} characters (a new Cloudflare token, cfat_ or cfut_, is about 53; an older one is 40)."
+          n=${#t}; half=$((n/2))
+          if [ $((n%2)) -eq 0 ] && [ "${t:0:$half}" = "${t:$half}" ]; then echo "::error::The token secret is the same token pasted twice. Edit the secret and paste it once."; exit 1; fi
           case "$t" in *[[:space:]]*) echo "::error::The token secret has spaces or line breaks in it. Paste only the token itself.";; esac
           case "$t" in *[!A-Za-z0-9_-]*) echo "::error::The token secret has characters a token never has (quotes, colons, etc). It may include extra text such as 'Bearer' or a curl command.";; esac
           case "$t" in *[Bb]earer*|*curl*) echo "::error::The token secret contains 'Bearer' or 'curl'. Paste only the token value, not the test command.";; esac

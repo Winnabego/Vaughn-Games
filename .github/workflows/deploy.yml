@@ -44,6 +44,9 @@ jobs:
           case "$t" in *[[:space:]]*) echo "::error::The token secret has spaces or line breaks in it. Paste only the token itself.";; esac
           case "$t" in *[!A-Za-z0-9_-]*) echo "::error::The token secret has characters a token never has (quotes, colons, etc). It may include extra text such as 'Bearer' or a curl command.";; esac
           case "$t" in *[Bb]earer*|*curl*) echo "::error::The token secret contains 'Bearer' or 'curl'. Paste only the token value, not the test command.";; esac
+          case "$t" in github_pat_*|ghp_*|gho_*|ghs_*) echo "::error::The token secret is a GitHub token, not a Cloudflare one.";; esac
+          u=${t//[!_]/}; h=${t//[!-]/}
+          echo "Token has ${#u} underscore(s) and ${#h} hyphen(s)."
           echo "Account ID length: ${#a} characters (should be 32)."
           case "$a" in *[!0-9a-f]*) echo "::error::The account ID secret has characters other than 0-9 and a-f.";; esac
           bad=0

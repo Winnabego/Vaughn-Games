@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vaughn Games</title>
+  <meta name="description" content="Little games made at home.">
+  <meta name="theme-color" content="#14171f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vaughn Games">
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --card: #ffffff;
+      --text: #1b1e26;
+      --muted: #5d6475;
+      --line: #dfe2ea;
+      --accent: #2e9e5b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171f;
+        --card: #1d212c;
+        --text: #eef0f5;
+        --muted: #9aa1b2;
+        --line: #2c3240;
+        --accent: #4cc47e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: calc(32px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    }
+    h1 { font-size: 28px; margin: 0 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    a.game {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: inherit;
+      text-decoration: none;
+    }
+    a.game:hover, a.game:focus-visible { border-color: var(--accent); outline: none; }
+    .thumb {
+      flex: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: #14171f;
+      display: grid;
+      place-items: center;
+    }
+    .name { font-weight: 600; font-size: 18px; }
+    .about { color: var(--muted); font-size: 14px; }
+    .tip { color: var(--muted); font-size: 14px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Vaughn Games</h1>
+    <p class="lead">Little games made at home. Tap one to play.</p>
+
+    <ul>
+      <!-- To add a game: copy this <li>, change the link, the name and the line under it. -->
+      <li>
+        <a class="game" href="/snake/">
+          <span class="thumb" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 6 6">
+              <rect x="0.6" y="3.6" width="0.8" height="0.8" fill="#4cc47e"/>
+              <rect x="1.6" y="3.6" width="0.8" height="0.8" fill="#4cc47e"/>
+              <rect x="2.6" y="3.6" width="0.8" height="0.8" fill="#4cc47e"/>
+              <rect x="2.6" y="2.6" width="0.8" height="0.8" fill="#4cc47e"/>
+              <rect x="2.6" y="1.6" width="0.8" height="0.8" fill="#8ee6b0"/>
+              <circle cx="5" cy="2" r="0.45" fill="#ff5d5d"/>
+            </svg>
+          </span>
+          <span>
+            <span class="name">Snake</span><br>
+            <span class="about">Eat the apples, don't hit the walls or yourself.</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+
+    <p class="tip">Tip: add this page to your home screen (Share, then "Add to Home Screen" on iPhone, or the menu on Android) and it opens like an app.</p>
+  </main>
+</body>
+</html>

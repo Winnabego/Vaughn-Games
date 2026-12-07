@@ -1,0 +1,65 @@
+# Publishes the site to Cloudflare Pages on every push to main (and by hand from the Actions tab).
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token with Account -> Cloudflare Pages -> Edit
+#   CLOUDFLARE_ACCOUNT_ID  the account ID shown on the Cloudflare dashboard
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+env:
+  PROJECT: vaughn-games
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets set?
+        id: ready
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set yet, so nothing was published. See README.md."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.go == 'true'
+        with:
+          node-version: 22
+
+      # Only the site goes out: not the README, the workflow or git's own files.
+      - name: Collect the site
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          mkdir dist
+          tar --exclude=./.git --exclude=./.github --exclude=./README.md --exclude=./dist -cf - . | tar -xf - -C dist
+          find dist -type f | sort
+
+      - name: Make the Pages project the first time
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          if npx --yes wrangler@4 pages project list | grep -q " $PROJECT "; then
+            echo "Project $PROJECT already exists."
+          else
+            npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main
+          fi
+
+      - name: Publish
+        if: steps.ready.outputs.go == 'true'
+        run: npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true

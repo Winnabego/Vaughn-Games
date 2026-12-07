@@ -26,9 +26,18 @@ To try it before pushing, run `python -m http.server 8000` in this folder and op
 
 ## One-time Cloudflare setup
 
-1. Cloudflare dashboard -> **Workers & Pages** -> **Create** -> **Pages** -> **Connect to Git**.
-2. Let Cloudflare see this GitHub repository (only this one is enough), then pick it.
-3. Settings: production branch `main`, framework preset **None**, build command empty, build output directory `/`.
-4. **Save and Deploy**. You get a `*.pages.dev` address to test.
-5. In the new project: **Custom domains** -> **Set up a custom domain** -> `games.thevaughnlab.com`. Because the domain
-   is already on Cloudflare, it adds the DNS record and the certificate by itself.
+GitHub publishes the site: `.github/workflows/deploy.yml` sends it to Cloudflare Pages on every push to `main`
+(Cloudflare never needs to read this repository). It needs two secrets, kept in GitHub, never in the files here.
+
+1. If a Pages project named `vaughn-games` was already made with "Connect to Git", delete it first
+   (Workers & Pages -> the project -> Settings -> Delete project). The workflow makes a new one.
+2. Cloudflare dashboard -> your profile -> **API Tokens** -> **Create Token** -> **Create Custom Token**:
+   name it "vaughn-games deploy", permission **Account / Cloudflare Pages / Edit**, account resources: your account.
+   Create it and copy the token (Cloudflare shows it once).
+3. Copy your **Account ID** (Workers & Pages overview, on the right; or the account home page).
+4. In this GitHub repository: **Settings -> Secrets and variables -> Actions -> New repository secret**, twice:
+   `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID` (the account ID).
+5. **Actions** tab -> **Deploy to Cloudflare Pages** -> **Run workflow**. When it is green, the site is at
+   `https://vaughn-games.pages.dev`.
+6. Cloudflare: Workers & Pages -> `vaughn-games` -> **Custom domains** -> **Set up a custom domain** ->
+   `games.thevaughnlab.com`. The domain is already on Cloudflare, so it adds the DNS record and the certificate itself.

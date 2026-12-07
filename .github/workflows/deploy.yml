@@ -35,6 +35,23 @@ jobs:
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Says what shape the secrets have, never their values, so a bad paste is easy to spot.
+      - name: Check the secrets' shape
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          t="$CLOUDFLARE_API_TOKEN"; a="$CLOUDFLARE_ACCOUNT_ID"
+          echo "Token length: ${#t} characters (a Cloudflare API token is usually 40)."
+          case "$t" in *[[:space:]]*) echo "::error::The token secret has spaces or line breaks in it. Paste only the token itself.";; esac
+          case "$t" in *[!A-Za-z0-9_-]*) echo "::error::The token secret has characters a token never has (quotes, colons, etc). It may include extra text such as 'Bearer' or a curl command.";; esac
+          case "$t" in *[Bb]earer*|*curl*) echo "::error::The token secret contains 'Bearer' or 'curl'. Paste only the token value, not the test command.";; esac
+          echo "Account ID length: ${#a} characters (should be 32)."
+          case "$a" in *[!0-9a-f]*) echo "::error::The account ID secret has characters other than 0-9 and a-f.";; esac
+          bad=0
+          case "$t" in *[!A-Za-z0-9_-]*) bad=1;; esac
+          case "$a" in *[!0-9a-f]*) bad=1;; esac
+          [ ${#a} -eq 32 ] || bad=1
+          exit $bad
+
       # A plain clone instead of actions/checkout: this repository uses SHA-256 object names, which
       # actions/checkout can't fetch. git clone picks up the format from GitHub by itself.
       - name: Get the files

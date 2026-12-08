@@ -3,6 +3,8 @@
 //   GET  /api/scores/snake            -> { scores: [{ name, score, level, at }, ...] }   (best first, top 10)
 //   POST /api/scores/snake  { name, score, level? }  -> { scores, rank }   (rank is 1-10, or null if it didn't make the list)
 //
+// Most games keep the highest scores. A game marked lowerFirst (Minefield's times, in tenths of a second) keeps the lowest.
+//
 // Cloudflare Pages runs this file (it is not served as a page). The scores live in a Workers KV namespace
 // bound to this Pages project under the name SCORES; see README.md. Without that binding every call answers
 // 503 and the games quietly fall back to the best scores kept on each phone.
@@ -13,6 +15,13 @@ const TOP = 10;
 const GAMES = {
   snake: { maxScore: 2000, levels: false },  // gold apples are worth 3, so more than the 324 squares
   'squeak-attack': { maxScore: 9999999, levels: 30 },
+  // Minefield: the time to clear the board, in tenths of a second; one list per size.
+  'minefield-easy': { minScore: 10, maxScore: 36000, levels: false, lowerFirst: true },
+  'minefield-medium': { minScore: 30, maxScore: 36000, levels: false, lowerFirst: true },
+  'minefield-hard': { minScore: 60, maxScore: 36000, levels: false, lowerFirst: true },
+  // Yacht: one list for each way of playing.
+  yacht: { maxScore: 1575, levels: false },
+  'yacht-doubles': { maxScore: 3000, levels: false },
 };
 
 const json = (body, status = 200) =>
@@ -65,7 +74,7 @@ export async function onRequest({ request, env, params }) {
   const name = cleanName(body.name);
   const score = Number(body.score);
   if (!name) return json({ error: 'Type a name.' }, 400);
-  if (!Number.isInteger(score) || score < 1 || score > rules.maxScore) return json({ error: 'That score is not possible.' }, 400);
+  if (!Number.isInteger(score) || score < (rules.minScore || 1) || score > rules.maxScore) return json({ error: 'That score is not possible.' }, 400);
 
   const entry = { name, score, at: new Date().toISOString() };
   if (rules.levels) {
@@ -76,8 +85,9 @@ export async function onRequest({ request, env, params }) {
 
   const list = await readList(env, game);
   list.push(entry);
-  // Highest first; on a tie the earlier score stays ahead.
-  list.sort((a, b) => b.score - a.score || String(a.at).localeCompare(String(b.at)));
+  // Best first (highest, or lowest for times); on a tie the earlier score stays ahead.
+  const way = rules.lowerFirst ? 1 : -1;
+  list.sort((a, b) => way * (a.score - b.score) || String(a.at).localeCompare(String(b.at)));
   const top = list.slice(0, TOP);
   const index = top.indexOf(entry);
   if (index >= 0) await env.SCORES.put('top:' + game, JSON.stringify(top));

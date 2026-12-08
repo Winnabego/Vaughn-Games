@@ -121,6 +121,28 @@
         </a>
       </li>
       <li>
+        <a class="game" href="/minefield/">
+          <span class="thumb" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 12 12">
+              <rect x="0.5" y="0.5" width="5" height="5" rx="0.8" fill="#3a4458"/>
+              <rect x="6.5" y="0.5" width="5" height="5" rx="0.8" fill="#f4f5f8"/>
+              <text x="9" y="4.6" font-size="4.2" font-weight="700" text-anchor="middle" fill="#2f6fd6" font-family="system-ui, sans-serif">1</text>
+              <rect x="0.5" y="6.5" width="5" height="5" rx="0.8" fill="#f4f5f8"/>
+              <circle cx="3" cy="9" r="1.4" fill="#14171f"/>
+              <path d="M3 6.9v4.2M0.9 9h4.2" stroke="#14171f" stroke-width="0.5"/>
+              <rect x="6.5" y="6.5" width="5" height="5" rx="0.8" fill="#3a4458"/>
+              <path d="M8.2 7.6v3" stroke="#eef0f5" stroke-width="0.5"/>
+              <path d="M8.4 7.6l2.2 0.8-2.2 0.8z" fill="#ff6b6b"/>
+            </svg>
+          </span>
+          <span>
+            <span class="name">Minefield</span><br>
+            <span class="about">Clear the field without digging up a mine. Three sizes.</span>
+            <span class="leader" data-game="minefield-hard,minefield-medium,minefield-easy" data-labels="Hard,Medium,Easy" data-format="time" hidden></span>
+          </span>
+        </a>
+      </li>
+      <li>
         <a class="game" href="https://craps.thevaughnlab.com/">
           <span class="thumb" aria-hidden="true">
             <svg width="36" height="36" viewBox="0 0 12 12">
@@ -164,17 +186,34 @@
   </main>
   <script>
     // Each game's family leader, from the shared high scores. If they can't be reached, the line stays hidden.
+    // A card can list several boards (hardest first, as in data-game="a,b"); it shows the first one with a score.
+    function fmtScore(score, format) {
+      if (format !== 'time') return Number(score).toLocaleString('en-US');
+      var s = score / 10;
+      if (s < 60) return s.toFixed(1) + 's';
+      var m = Math.floor(s / 60);
+      return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0');
+    }
     document.querySelectorAll('.leader[data-game]').forEach(function (el) {
-      fetch('/api/scores/' + el.getAttribute('data-game'), { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (d) {
-          var top = d.scores && d.scores[0];
-          if (!top) return;
-          el.textContent = '\uD83C\uDFC6 ' + top.name + ' \u00B7 ' + Number(top.score).toLocaleString('en-US');
-          el.setAttribute('aria-label', 'Family leader: ' + top.name + ', ' + top.score);
+      var games = el.getAttribute('data-game').split(',');
+      var labels = (el.getAttribute('data-labels') || '').split(',');
+      var format = el.getAttribute('data-format');
+      Promise.all(games.map(function (g) {
+        return fetch('/api/scores/' + g, { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (d) { return (d.scores && d.scores[0]) || null; }, function () { return null; });
+      })).then(function (tops) {
+        for (var i = 0; i < tops.length; i++) {
+          var top = tops[i];
+          if (!top) continue;
+          var label = labels[i] ? labels[i] + ': ' : '';
+          var value = fmtScore(top.score, format);
+          el.textContent = '\uD83C\uDFC6 ' + label + top.name + ' \u00B7 ' + value;
+          el.setAttribute('aria-label', 'Family leader, ' + label + top.name + ', ' + value);
           el.hidden = false;
-        })
-        .catch(function () { /* no family scores yet */ });
+          return;
+        }
+      });
     });
   </script>
 </body>

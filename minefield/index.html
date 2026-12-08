@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Minefield</title>
+  <meta name="theme-color" content="#14171f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --panel: #ffffff;
+      --text: #1b1e26;
+      --muted: #5d6475;
+      --line: #dfe2ea;
+      --accent: #2f7de1;
+      --closed: #c9d3e6;
+      --closed-hi: #dbe3f1;
+      --open: #ffffff;
+      --boom: #e5484d;
+      --flag: #e5484d;
+      --n1: #2f6fd6; --n2: #2c9a52; --n3: #d6453d; --n4: #6c3fc9; --n5: #a45a12; --n6: #138a8a; --n7: #333; --n8: #888;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171f; --panel: #1d212c; --text: #eef0f5; --muted: #9aa1b2; --line: #2c3240; --accent: #5aa2ff;
+        --closed: #3a4458; --closed-hi: #46526a; --open: #1b1f29; --boom: #ff5d63; --flag: #ff6b6b;
+        --n1: #6ea8ff; --n2: #57d18a; --n3: #ff7b72; --n4: #b494ff; --n5: #f0a35c; --n6: #4fd1d1; --n7: #ddd; --n8: #999;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+    }
+    .app {
+      height: 100vh; height: 100dvh; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column;
+      padding: calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); gap: 10px;
+    }
+    header { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+    header a { color: var(--muted); text-decoration: none; padding: 10px 4px; }
+    .icon-btn {
+      border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; padding: 10px 8px;
+      cursor: pointer; border-radius: 10px;
+    }
+    .stats { margin-left: auto; display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+    .stats span { color: var(--muted); }
+    .stats b { color: var(--text); }
+    .bar { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+    .seg { display: flex; background: var(--line); border-radius: 10px; padding: 3px; }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 7px 12px;
+      border-radius: 8px; cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+    .mode {
+      border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 14px;
+      padding: 7px 12px; border-radius: 10px; cursor: pointer; min-width: 92px;
+    }
+    .mode[aria-pressed="true"] { border-color: var(--flag); color: var(--flag); font-weight: 600; }
+    .stage { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
+    .board {
+      display: grid; gap: 2px; padding: 4px; background: var(--line); border-radius: 12px; touch-action: none;
+    }
+    .cell {
+      width: var(--c); height: var(--c); border: 0; padding: 0; border-radius: 4px; background: var(--closed);
+      color: var(--text); font: 700 calc(var(--c) * 0.55)/1 system-ui, -apple-system, sans-serif;
+      display: grid; place-items: center; cursor: pointer; -webkit-touch-callout: none;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), inset 0 2px 0 var(--closed-hi);
+    }
+    .cell.open { background: var(--open); box-shadow: none; cursor: default; }
+    .cell.boom { background: var(--boom); }
+    .cell.wrong { background: var(--closed); opacity: .6; }
+    .cell.press:not(.open) { background: var(--closed-hi); }
+    .n1 { color: var(--n1); } .n2 { color: var(--n2); } .n3 { color: var(--n3); } .n4 { color: var(--n4); }
+    .n5 { color: var(--n5); } .n6 { color: var(--n6); } .n7 { color: var(--n7); } .n8 { color: var(--n8); }
+    .cell svg { width: 70%; height: 70%; }
+    .hint { text-align: center; color: var(--muted); font-size: 13px; margin: 0; }
+    .touch .keys-hint, .touch-hint { display: none; }
+    .touch .touch-hint { display: inline; }
+
+    .overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px;
+      background: rgba(20, 23, 31, .55); border-radius: 12px;
+    }
+    .overlay[hidden] { display: none; }
+    .card {
+      width: 100%; max-width: 320px; max-height: 100%; overflow: auto; background: var(--panel); color: var(--text);
+      border-radius: 16px; padding: 18px 18px 14px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    }
+    .card h2 { margin: 0 0 4px; font-size: 24px; }
+    .card p { margin: 0 0 8px; color: var(--muted); }
+    .card .chase { color: var(--text); }
+    .go {
+      margin: 4px 0 6px; padding: 11px 26px; border: 0; border-radius: 999px; background: var(--accent); color: #fff;
+      font: inherit; font-weight: 700; cursor: pointer;
+    }
+    .card form { display: flex; gap: 6px; margin: 2px 0 8px; }
+    .card input {
+      flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--bg); color: var(--text); font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text;
+    }
+    .card form button {
+      padding: 8px 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 700;
+    }
+    .card h3 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .card ol { margin: 0; padding: 0; list-style: none; text-align: left; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .card li { display: flex; gap: 8px; padding: 2px 6px; border-radius: 6px; }
+    .card li .r { width: 1.6em; color: var(--muted); text-align: right; }
+    .card li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card li.me { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <a href="/">&larr; Games</a>
+      <button class="icon-btn" id="sound" type="button" aria-label="Sound on" aria-pressed="true">&#128266;</button>
+      <div class="stats">
+        <div><span>Mines</span> <b id="left">10</b></div>
+        <div><span>Time</span> <b id="time">0</b></div>
+      </div>
+    </header>
+
+    <div class="bar">
+      <div class="seg" id="sizes" role="group" aria-label="Board size">
+        <button type="button" data-size="easy">Easy</button>
+        <button type="button" data-size="medium">Medium</button>
+        <button type="button" data-size="hard">Hard</button>
+      </div>
+      <button class="mode" id="mode" type="button" aria-pressed="false">&#9935;&#65039; Dig</button>
+      <button class="icon-btn" id="restart" type="button" aria-label="New game" title="New game">&#8635;</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="board" id="board" role="grid" aria-label="Minefield"></div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="card" id="card">
+          <h2 id="title"></h2>
+          <p id="message"></p>
+          <p class="chase" id="chase" hidden></p>
+          <p class="made" id="made" hidden>You made the family top 10! Type your name:</p>
+          <form id="nameForm" hidden>
+            <input id="nameInput" maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="Your name">
+            <button type="submit">Save</button>
+          </form>
+          <button class="go" id="again" type="button">Play again</button>
+          <div id="family" hidden>
+            <h3 id="familyTitle">Family top 10</h3>
+            <ol id="familyList"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">
+      <span class="keys-hint">Click to dig, right-click to flag. Click a number whose mines are all flagged to dig around it.</span>
+      <span class="touch-hint">Tap to dig, press and hold to flag (or switch to Flag). Tap a finished number to dig around it.</span>
+    </p>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var SIZES = {
+      easy: { cols: 9, rows: 9, mines: 10, label: 'Easy' },
+      medium: { cols: 12, rows: 16, mines: 32, label: 'Medium' },
+      hard: { cols: 14, rows: 24, mines: 64, label: 'Hard' }
+    };
+    var HOLD_MS = 380;
+    var STORE = 'vaughn-games.minefield';
+    var NAME_KEY = 'vaughn-games.name';
+
+    var $ = function (id) { return document.getElementById(id); };
+    var boardEl = $('board'), stage = $('stage'), overlay = $('overlay');
+    var isTouch = ('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (isTouch) $('app').classList.add('touch');
+
+    var save = { size: 'easy', sound: true, best: {} };
+    try { var saved = JSON.parse(localStorage.getItem(STORE) || '{}'); for (var k in saved) save[k] = saved[k]; } catch (e) { /* fresh */ }
+    if (!SIZES[save.size]) save.size = 'easy';
+    if (!save.best || typeof save.best !== 'object') save.best = {};
+    function persist() { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) { /* private mode */ } }
+
+    // ---------- sound ----------
+    var audio = null;
+    function unlockAudio() {
+      if (!save.sound) return;
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (e) { audio = null; }
+    }
+    function tone(freq, start, length, type, volume, slideTo) {
+      if (!save.sound || !audio) return;
+      var t = audio.currentTime + start, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + length);
+      gain.gain.setValueAtTime(volume || 0.05, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t); osc.stop(t + length + 0.02);
+    }
+    var sfx = {
+      dig: function () { tone(300, 0, 0.05, 'triangle', 0.05, 200); },
+      open: function () { tone(500, 0, 0.12, 'triangle', 0.05, 900); },
+      flag: function () { tone(880, 0, 0.05, 'square', 0.03); },
+      unflag: function () { tone(600, 0, 0.05, 'square', 0.03); },
+      boom: function () {
+        tone(180, 0, 0.5, 'sawtooth', 0.09, 40);
+        if (!save.sound || !audio) return;
+        var n = audio.sampleRate * 0.4, buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+        var src = audio.createBufferSource(), g = audio.createGain();
+        g.gain.value = 0.18; src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
+      },
+      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.09, 0.22, 'triangle', 0.07); }); }
+    };
+    function showSound() {
+      $('sound').innerHTML = save.sound ? '&#128266;' : '&#128263;';
+      $('sound').setAttribute('aria-pressed', String(save.sound));
+      $('sound').setAttribute('aria-label', save.sound ? 'Sound on' : 'Sound off');
+    }
+    $('sound').addEventListener('click', function () {
+      save.sound = !save.sound; persist(); showSound();
+      if (save.sound) { unlockAudio(); sfx.flag(); }
+    });
+    showSound();
+
+    // ---------- game state ----------
+    var size, cells, cols, rows, mines, state, flags, opened, startTime, endTime, timer, flagMode = false, cellPx = 30;
+
+    function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* none */ } }
+
+    function newGame(sizeName) {
+      size = sizeName || save.size;
+      save.size = size; persist();
+      var s = SIZES[size];
+      cols = s.cols; rows = s.rows; mines = s.mines;
+      cells = [];
+      for (var i = 0; i < cols * rows; i++) cells.push({ mine: false, n: 0, open: false, flag: false });
+      state = 'ready'; flags = 0; opened = 0; startTime = 0; endTime = 0;
+      clearInterval(timer);
+      overlay.hidden = true;
+      document.querySelectorAll('#sizes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.size === size)); });
+      buildBoard();
+      updateStats();
+    }
+
+    function neighbors(i) {
+      var x = i % cols, y = (i / cols) | 0, out = [];
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        var nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) out.push(ny * cols + nx);
+      }
+      return out;
+    }
+
+    // Mines go down on the first dig, never on or around that square, so the first dig always opens an area.
+    function layMines(first) {
+      var keepClear = neighbors(first).concat(first);
+      var spots = [];
+      for (var i = 0; i < cells.length; i++) if (keepClear.indexOf(i) < 0) spots.push(i);
+      for (var m = 0; m < mines; m++) {
+        var j = m + Math.floor(Math.random() * (spots.length - m));
+        var t = spots[m]; spots[m] = spots[j]; spots[j] = t;
+        cells[spots[m]].mine = true;
+      }
+      cells.forEach(function (c, idx) {
+        c.n = neighbors(idx).filter(function (n) { return cells[n].mine; }).length;
+      });
+    }
+
+    function startClock() {
+      startTime = performance.now();
+      state = 'playing';
+      timer = setInterval(updateStats, 250);
+    }
+    function elapsedTenths() {
+      if (!startTime) return 0;
+      return Math.max(1, Math.round(((endTime || performance.now()) - startTime) / 100));
+    }
+    function fmtTime(tenths) {
+      var s = tenths / 10;
+      if (s < 60) return s.toFixed(1) + 's';
+      var m = Math.floor(s / 60);
+      return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0');
+    }
+
+    function dig(i) {
+      if (state === 'won' || state === 'lost') return;
+      var c = cells[i];
+      if (c.flag) return;
+      if (c.open) { chord(i); return; }
+      if (state === 'ready') { unlockAudio(); layMines(i); startClock(); }
+      if (c.mine) { lose(i); return; }
+      var before = opened;
+      flood(i);
+      if (opened - before > 1) sfx.open(); else sfx.dig();
+      render();
+      checkWin();
+    }
+
+    function flood(i) {
+      var stack = [i];
+      while (stack.length) {
+        var k = stack.pop(), c = cells[k];
+        if (c.open || c.flag) continue;
+        c.open = true; opened++;
+        if (c.n === 0) neighbors(k).forEach(function (n) { if (!cells[n].open && !cells[n].mine) stack.push(n); });
+      }
+    }
+
+    // On a number whose mines are all flagged, dig every other square around it.
+    function chord(i) {
+      var c = cells[i];
+      if (!c.open || c.n === 0) return;
+      var around = neighbors(i);
+      var flagged = around.filter(function (n) { return cells[n].flag; }).length;
+      if (flagged !== c.n) return;
+      var hit = -1, before = opened;
+      around.forEach(function (n) {
+        var d = cells[n];
+        if (d.open || d.flag) return;
+        if (d.mine) { if (hit < 0) hit = n; return; }
+        flood(n);
+      });
+      if (hit >= 0) { lose(hit); return; }
+      if (opened > before) { sfx.open(); render(); checkWin(); }
+    }
+
+    function toggleFlag(i) {
+      if (state === 'won' || state === 'lost') return;
+      var c = cells[i];
+      if (c.open) return;
+      c.flag = !c.flag;
+      flags += c.flag ? 1 : -1;
+      if (c.flag) sfx.flag(); else sfx.unflag();
+      buzz(12);
+      render(); updateStats();
+    }
+
+    function lose(i) {
+      state = 'lost'; endTime = performance.now(); clearInterval(timer);
+      cells[i].boom = true;
+      cells.forEach(function (c) { if (c.mine && !c.flag) c.open = true; if (c.flag && !c.mine) c.wrong = true; });
+      sfx.boom(); buzz([80, 40, 140]);
+      render(); updateStats();
+      setTimeout(function () {
+        showEnd('Boom!', 'You hit a mine after ' + fmtTime(elapsedTenths()) + '.', null);
+      }, 700);
+    }
+
+    function checkWin() {
+      if (opened !== cols * rows - mines) return;
+      state = 'won'; endTime = performance.now(); clearInterval(timer);
+      cells.forEach(function (c) { if (c.mine && !c.flag) { c.flag = true; flags++; } });
+      sfx.win(); buzz([30, 60, 30]);
+      render(); updateStats();
+      var t = elapsedTenths(), prevBest = save.best[size];
+      var newBest = !prevBest || t < prevBest;
+      if (newBest) { save.best[size] = t; persist(); }
+      setTimeout(function () {
+        showEnd('Cleared!', SIZES[size].label + ' in ' + fmtTime(t) + '.' + (newBest ? ' Your best!' : ' Your best is ' + fmtTime(prevBest) + '.'), t);
+      }, 500);
+    }
+
+    function updateStats() {
+      $('left').textContent = mines - flags;
+      $('time').textContent = Math.floor(elapsedTenths() / 10);
+    }
+
+    // ---------- drawing ----------
+    var FLAG_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5 2.5l7 2.8-7 2.8z" fill="var(--flag)"/></svg>';
+    var MINE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="currentColor"/><path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6.6" cy="6.6" r="1.1" fill="#fff"/></svg>';
+
+    function buildBoard() {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = 'repeat(' + cols + ', var(--c))';
+      for (var i = 0; i < cells.length; i++) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'cell'; b.dataset.i = i;
+        b.setAttribute('aria-label', 'Hidden');
+        boardEl.appendChild(b);
+      }
+      fit();
+    }
+
+    function render() {
+      var kids = boardEl.children;
+      for (var i = 0; i < cells.length; i++) {
+        var c = cells[i], el = kids[i], cls = 'cell', html = '', label = 'Hidden';
+        if (c.open) {
+          cls += ' open';
+          if (c.mine) { html = MINE_SVG; label = 'Mine'; if (c.boom) cls += ' boom'; }
+          else if (c.n) { html = String(c.n); cls += ' n' + c.n; label = c.n + (c.n === 1 ? ' mine' : ' mines') + ' around'; }
+          else label = 'Empty';
+        } else if (c.flag) {
+          html = FLAG_SVG; label = 'Flagged';
+          if (c.wrong) { cls += ' wrong'; label = 'Wrong flag'; }
+        }
+        if (el.className !== cls) el.className = cls;
+        if (el.innerHTML !== html) el.innerHTML = html;
+        el.setAttribute('aria-label', label);
+      }
+    }
+
+    function fit() {
+      var w = stage.clientWidth - 8, h = stage.clientHeight - 8;
+      cellPx = Math.max(16, Math.floor(Math.min((w - (cols - 1) * 2) / cols, (h - (rows - 1) * 2) / rows, 44)));
+      boardEl.style.setProperty('--c', cellPx + 'px');
+    }
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 200); });
+
+    // ---------- input: tap / click to dig, hold / right-click to flag ----------
+    var press = null;
+    function cellFrom(e) {
+      var el = e.target.closest && e.target.closest('.cell');
+      return el ? +el.dataset.i : -1;
+    }
+    function primary(i) { if (flagMode && !cells[i].open) toggleFlag(i); else dig(i); }
+    function secondary(i) { if (flagMode && !cells[i].open) dig(i); else toggleFlag(i); }
+
+    boardEl.addEventListener('pointerdown', function (e) {
+      var i = cellFrom(e);
+      if (i < 0) return;
+      if (e.pointerType === 'mouse') {
+        if (e.button === 2) { e.preventDefault(); secondary(i); }
+        else if (e.button === 0) { press = { i: i, mouse: true }; boardEl.children[i].classList.add('press'); }
+        else if (e.button === 1) { e.preventDefault(); chord(i); }
+        return;
+      }
+      var p = { i: i, x: e.clientX, y: e.clientY, held: false };
+      p.t = setTimeout(function () {
+        p.held = true;
+        boardEl.children[i].classList.remove('press');
+        secondary(i);
+      }, HOLD_MS);
+      press = p;
+      boardEl.children[i].classList.add('press');
+    });
+    boardEl.addEventListener('pointermove', function (e) {
+      if (!press || press.mouse) return;
+      if (Math.abs(e.clientX - press.x) > 12 || Math.abs(e.clientY - press.y) > 12) cancelPress();
+    });
+    function cancelPress() {
+      if (!press) return;
+      clearTimeout(press.t);
+      if (boardEl.children[press.i]) boardEl.children[press.i].classList.remove('press');
+      press = null;
+    }
+    boardEl.addEventListener('pointerup', function (e) {
+      if (!press) return;
+      var p = press; cancelPress();
+      if (p.held) return;
+      if (p.mouse && cellFrom(e) !== p.i) return;
+      primary(p.i);
+    });
+    boardEl.addEventListener('pointercancel', cancelPress);
+    boardEl.addEventListener('pointerleave', cancelPress);
+    boardEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // Keyboard: Enter or Space digs the focused square, F flags it.
+    boardEl.addEventListener('keydown', function (e) {
+      var i = cellFrom(e);
+      if (i < 0) return;
+      if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFlag(i); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dig(i); }
+    });
+
+    $('mode').addEventListener('click', function () {
+      flagMode = !flagMode;
+      $('mode').setAttribute('aria-pressed', String(flagMode));
+      $('mode').innerHTML = flagMode ? '&#128681; Flag' : '&#9935;&#65039; Dig';
+    });
+    $('restart').addEventListener('click', function () { newGame(size); });
+    $('again').addEventListener('click', function () { newGame(size); });
+    document.querySelectorAll('#sizes button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (state === 'playing' && b.dataset.size !== size && !confirm('Start a new ' + SIZES[b.dataset.size].label + ' game?')) return;
+        newGame(b.dataset.size);
+      });
+    });
+
+    // ---------- end of game, with the family top 10 for each size (fastest first) ----------
+    var pendingTime = 0;
+    function scoresUrl() { return '/api/scores/minefield-' + size; }
+    function fetchFamily() {
+      return fetch(scoresUrl(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) { return d.scores || []; });
+    }
+    function renderFamily(list, myRank) {
+      var ol = $('familyList');
+      ol.textContent = '';
+      $('familyTitle').textContent = 'Family top 10 · ' + SIZES[size].label;
+      if (!list.length) { var li0 = document.createElement('li'); li0.textContent = 'No times yet. Be the first!'; ol.appendChild(li0); }
+      list.forEach(function (s, i) {
+        var li = document.createElement('li');
+        if (i + 1 === myRank) li.className = 'me';
+        [[(i + 1) + '.', 'r'], [s.name, 'n'], [fmtTime(s.score), 's']].forEach(function (part) {
+          var sp = document.createElement('span'); sp.className = part[1]; sp.textContent = part[0]; li.appendChild(sp);
+        });
+        ol.appendChild(li);
+      });
+      $('family').hidden = false;
+    }
+    function showEnd(title, message, time) {
+      $('title').textContent = title;
+      $('message').textContent = message;
+      $('chase').hidden = true; $('made').hidden = true; $('nameForm').hidden = true; $('family').hidden = true;
+      $('made').textContent = 'You made the family top 10! Type your name:';
+      pendingTime = 0;
+      overlay.hidden = false;
+      var forSize = size;
+      fetchFamily().then(function (list) {
+        if (forSize !== size || overlay.hidden) return;
+        var leader = list[0];
+        if (time && leader) {
+          $('chase').textContent = time < leader.score
+            ? 'A new family record! ' + leader.name + ' had ' + fmtTime(leader.score) + '.'
+            : time === leader.score
+              ? 'You tied ' + leader.name + "'s record!"
+              : fmtTime(time - leader.score) + ' behind ' + leader.name + "'s record (" + fmtTime(leader.score) + ').';
+          $('chase').hidden = false;
+        }
+        if (time && (list.length < 10 || time < list[list.length - 1].score)) {
+          pendingTime = time;
+          $('made').hidden = false; $('nameForm').hidden = false;
+          try { $('nameInput').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) { $('nameInput').value = ''; }
+          if (!isTouch) $('nameInput').focus();
+        }
+        renderFamily(list);
+      }, function () { /* no family scores: just this phone's best */ });
+    }
+    $('nameForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('nameInput').value.trim().slice(0, 14);
+      if (!name || !pendingTime) { $('nameInput').focus(); return; }
+      try { localStorage.setItem(NAME_KEY, name); } catch (err) { /* private mode */ }
+      var t = pendingTime;
+      pendingTime = 0;
+      $('made').hidden = true; $('nameForm').hidden = true; $('nameInput').blur();
+      fetch(scoresUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, score: t }) })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); })
+        .then(function (d) { renderFamily(d.scores, d.rank); })
+        .catch(function () {
+          $('made').textContent = "Couldn't save that time. Try again?";
+          $('made').hidden = false; $('nameForm').hidden = false; pendingTime = t;
+        });
+    });
+
+    newGame(save.size);
+
+    // For tests: a read-only peek, and on #test pages a way to lay the mines by hand.
+    window.__mines = {
+      get state() { return state; },
+      get size() { return size; },
+      get cells() { return cells.map(function (c) { return { mine: c.mine, open: c.open, flag: c.flag, n: c.n }; }); },
+      get cols() { return cols; },
+      dig: dig, flag: toggleFlag,
+      layout: location.hash === '#test' ? function (list) {
+        cells.forEach(function (c) { c.mine = false; });
+        list.forEach(function (i) { cells[i].mine = true; });
+        cells.forEach(function (c, idx) { c.n = neighbors(idx).filter(function (n) { return cells[n].mine; }).length; });
+        startClock();
+      } : undefined
+    };
+  })();
+  </script>
+</body>
+</html>

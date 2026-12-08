@@ -12,6 +12,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `index.html` | The home page that lists the games |
 | `snake/` | Snake |
 | `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
+| `minefield/` | Minefield: clear the board without digging up a mine; family best times per size |
 | `icons/`, `manifest.webmanifest` | The icon and the settings for "Add to Home Screen" |
 | `_headers` | Extra security and caching headers (Cloudflare Pages reads this file) |
 | `404.html` | The page shown for a wrong link |
@@ -46,7 +47,7 @@ GitHub publishes the site: `.github/workflows/deploy.yml` sends it to Cloudflare
 
 ## Family high scores (one-time setup)
 
-Snake and Squeak Attack share a family top 10 through `functions/api/scores/[game].js`, which keeps the lists in
+Snake, Squeak Attack, Minefield and Yacht share a family top 10 through `functions/api/scores/[game].js`, which keeps the lists in
 Cloudflare Workers KV. Until the steps below are done the games work as before, with only each phone's own best
 scores.
 
@@ -56,4 +57,5 @@ scores.
 3. **Actions** tab -> **Deploy to Cloudflare Pages** -> **Run workflow** (a binding only reaches deploys made after it).
 
 To try it on your computer: `npx wrangler pages dev . --kv SCORES` in this folder, then open http://localhost:8788.
-To wipe a game's list, delete the key `top:snake` or `top:squeak-attack` in that KV namespace.
+To wipe a game's list, delete its key in that KV namespace: `top:snake`, `top:squeak-attack`, `top:minefield-easy`
+(or `-medium`, `-hard`), `top:yacht` or `top:yacht-doubles`.

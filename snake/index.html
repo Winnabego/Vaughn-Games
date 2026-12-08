@@ -86,6 +86,30 @@
       touch-action: none;
     }
     .overlay[hidden] { display: none; }
+    .family {
+      width: 100%;
+      max-width: 280px;
+      cursor: auto;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .family[hidden], .family [hidden] { display: none; }
+    .family h3 { margin: 6px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .family ol { margin: 0; padding: 0; list-style: none; max-height: 128px; overflow: auto; text-align: left; }
+    .family li { display: flex; gap: 8px; padding: 1px 4px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+    .family li .r { width: 1.6em; color: var(--muted); text-align: right; }
+    .family li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .family li.me { background: rgba(76, 196, 126, 0.22); }
+    .family form { display: flex; gap: 6px; margin: 2px 0 4px; }
+    .family form p { margin: 0; }
+    .family input {
+      flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--bg); color: var(--text); font: inherit; font-size: 16px;
+    }
+    .family button {
+      padding: 8px 14px; border: 0; border-radius: 10px; background: var(--snake); color: #0d2416; font: inherit; font-weight: 700;
+    }
+    .family .made { color: var(--text); margin: 4px 0 2px; }
     .overlay h2 { margin: 0; font-size: 28px; }
     .overlay p { margin: 0; color: var(--muted); }
     .overlay .go {
@@ -145,6 +169,15 @@
           <h2 id="title">Snake</h2>
           <p id="message">Eat the apples. Don't hit the walls or yourself.</p>
           <button class="go" id="go" type="button">Play</button>
+          <div class="family" id="family" hidden>
+            <p class="made" id="made" hidden>You made the family top 10! Type your name:</p>
+            <form id="nameForm" hidden>
+              <input id="nameInput" maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="Your name">
+              <button type="submit">Save</button>
+            </form>
+            <h3>Family top 10</h3>
+            <ol id="familyList"></ol>
+          </div>
         </div>
       </div>
     </div>
@@ -172,6 +205,8 @@
     var FASTEST_STEP = 65;         // ms per move at most speed
     var SPEEDUP = 4;               // ms faster per apple
     var BEST_KEY = 'vaughn-games.snake.best';
+    var NAME_KEY = 'vaughn-games.name';
+    var SCORES_URL = '/api/scores/snake';
 
     var DIRS = {
       up: { x: 0, y: -1 },
@@ -290,6 +325,7 @@
     function pause() {
       if (state !== 'playing') return;
       state = 'paused';
+      familyEl.hidden = true;
       showOverlay('Paused', 'Score ' + score + '.', 'Keep going');
       pauseButton.textContent = '▶';
     }
@@ -309,7 +345,103 @@
       if (score > 0 && score === best) line += ' New best!';
       showOverlay(won ? 'You win!' : 'Game over', line, 'Play again');
       draw();
+      offerFamilyScore(score);
     }
+
+    // --- family top 10 (shared by every phone; if it can't be reached, only the phone's best shows) ---
+    var familyEl = document.getElementById('family');
+    var familyList = document.getElementById('familyList');
+    var madeEl = document.getElementById('made');
+    var nameForm = document.getElementById('nameForm');
+    var nameInput = document.getElementById('nameInput');
+    var pendingScore = 0, familyScores = null;
+
+    function fetchFamily() {
+      return fetch(SCORES_URL, { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) { familyScores = d.scores || []; return familyScores; });
+    }
+
+    function renderFamily(list, myRank) {
+      familyList.textContent = '';
+      if (!list.length) {
+        var empty = document.createElement('li');
+        empty.textContent = 'No scores yet. Be the first!';
+        familyList.appendChild(empty);
+      }
+      list.forEach(function (s, i) {
+        var li = document.createElement('li');
+        if (i + 1 === myRank) li.className = 'me';
+        [[String(i + 1) + '.', 'r'], [s.name, 'n'], [String(s.score), 's']].forEach(function (part) {
+          var span = document.createElement('span');
+          span.className = part[1];
+          span.textContent = part[0];
+          li.appendChild(span);
+        });
+        familyList.appendChild(li);
+      });
+      familyEl.hidden = false;
+      if (myRank) {
+        var me = familyList.children[myRank - 1];
+        if (me && me.scrollIntoView) me.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function hideNameForm() {
+      pendingScore = 0;
+      madeEl.textContent = 'You made the family top 10! Type your name:';
+      madeEl.hidden = true;
+      nameForm.hidden = true;
+    }
+
+    function showFamily() {
+      hideNameForm();
+      fetchFamily().then(function (list) { if (state !== 'playing') renderFamily(list); }, function () { familyEl.hidden = true; });
+    }
+
+    function offerFamilyScore(value) {
+      hideNameForm();
+      fetchFamily().then(function (list) {
+        if (state === 'playing') return;
+        var makesIt = value > 0 && (list.length < 10 || value > list[list.length - 1].score);
+        if (makesIt) {
+          pendingScore = value;
+          madeEl.hidden = false;
+          nameForm.hidden = false;
+          try { nameInput.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) { nameInput.value = ''; }
+          if (!isTouch) nameInput.focus();
+        }
+        renderFamily(list);
+      }, function () { familyEl.hidden = true; });
+    }
+
+    nameForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = nameInput.value.trim().slice(0, 14);
+      if (!name || !pendingScore) { nameInput.focus(); return; }
+      try { localStorage.setItem(NAME_KEY, name); } catch (err) { /* private mode */ }
+      var value = pendingScore;
+      hideNameForm();
+      nameInput.blur();
+      fetch(SCORES_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: name, score: value })
+      })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); })
+        .then(function (d) { familyScores = d.scores; renderFamily(d.scores, d.rank); })
+        .catch(function () {
+          madeEl.textContent = "Couldn't save that score. Try again?";
+          madeEl.hidden = false;
+          nameForm.hidden = false;
+          pendingScore = value;
+        });
+    });
+
+    // Taps and keys inside the top 10 box are for the box, not for starting a game.
+    ['click', 'touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+      familyEl.addEventListener(type, function (e) { e.stopPropagation(); }, { passive: true });
+    });
 
     function showOverlay(title, message, button) {
       titleEl.textContent = title;
@@ -412,6 +544,7 @@
       w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right'
     };
     document.addEventListener('keydown', function (e) {
+      if (e.target === nameInput) return;
       if (KEYS[e.key]) {
         e.preventDefault();
         turn(KEYS[e.key]);
@@ -482,6 +615,7 @@
     reset();
     fit();
     requestAnimationFrame(frame);
+    showFamily();
 
     // For tests: read-only peek at the game.
     window.__snake = {

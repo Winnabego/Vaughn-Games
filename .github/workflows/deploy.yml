@@ -75,13 +75,13 @@ jobs:
         with:
           node-version: 22
 
-      # Only the site goes out: not the README, the workflow or git's own files.
+      # Only the site goes out: not the README, the workflow, git's own files or the functions' source.
       - name: Collect the site
         if: steps.ready.outputs.go == 'true'
         run: |
           mkdir dist
           cd site
-          tar --exclude=./.git --exclude=./.github --exclude=./README.md --exclude=./dist -cf - . | tar -xf - -C ../dist
+          tar --exclude=./.git --exclude=./.github --exclude=./README.md --exclude=./dist --exclude=./functions -cf - . | tar -xf - -C ../dist
           cd ..
           find dist -type f | sort
 
@@ -94,6 +94,8 @@ jobs:
             npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main
           fi
 
+      # Run from the clone so wrangler finds functions/ (the family high scores API) and sends it along.
       - name: Publish
         if: steps.ready.outputs.go == 'true'
-        run: npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true
+        working-directory: site
+        run: npx --yes wrangler@4 pages deploy ../dist --project-name="$PROJECT" --branch=main --commit-dirty=true

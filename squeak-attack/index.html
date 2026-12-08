@@ -123,6 +123,7 @@
     table.hs { border-collapse: collapse; margin: 0 auto 6px; min-width: 220px; }
     table.hs td, table.hs th { padding: 2px 8px; text-align: left; }
     table.hs td.n, table.hs th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    table.hs tr.me td { background: var(--sel); color: #fff; }
     input.name { font: inherit; padding: 4px; width: 100%; margin-top: 6px; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); background: #fff; }
     .pad { display: none; grid-template-columns: repeat(3, 68px); grid-template-rows: repeat(3, 56px); gap: 5px; padding: 6px; touch-action: none; }
     body.touch .pad { display: grid; }
@@ -212,6 +213,7 @@
   ];
   const LEVELS = 30, START_LIVES = 3, EXTRA_LIFE_EVERY = 5000, MAX_SCORES = 5;
   const STORE = 'squeakAttack.v1';
+  const FAMILY_URL = '/api/scores/squeak-attack', FAMILY_TOP = 10;
 
   const $ = (s) => document.querySelector(s);
 
@@ -702,26 +704,61 @@
     });
   }
 
-  function gameOver(won) {
+  // ---------- Family top 10 (shared by every phone) ----------
+  // null means the family list can't be reached right now; the game then keeps only this device's scores.
+  async function fetchFamily() {
+    try {
+      const r = await Promise.race([
+        fetch(FAMILY_URL, { cache: 'no-store' }),
+        new Promise((_, no) => setTimeout(() => no(new Error('slow')), 3000)),
+      ]);
+      if (!r.ok) return null;
+      const d = await r.json();
+      return Array.isArray(d.scores) ? d.scores : null;
+    } catch (e) { return null; }
+  }
+  async function postFamily(name, score, level) {
+    try {
+      const r = await fetch(FAMILY_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name, score, level }),
+      });
+      const d = await r.json();
+      return r.ok ? d : null;
+    } catch (e) { return null; }
+  }
+
+  async function gameOver(won) {
     G.state = 'over';
     if (!won) sfx.over();
     const sc = G.score, lv = G.level;
     const sorted = save.scores.slice().sort((a, b) => b.score - a.score);
-    const qualifies = sc > 0 && (sorted.length < MAX_SCORES || sc > sorted[MAX_SCORES - 1].score);
-    if (qualifies) {
+    const local = sc > 0 && (sorted.length < MAX_SCORES || sc > sorted[MAX_SCORES - 1].score);
+    const family = sc > 0 ? await fetchFamily() : null;
+    const forFamily = !!family && (family.length < FAMILY_TOP || sc > family[family.length - 1].score);
+    if (local || forFamily) {
       dialog({
         title: won ? 'You win!' : 'Game over',
-        body: `<p>${won ? 'What a mouse!' : 'The cats got you.'} Score: <b>${sc}</b></p><p>That's a best score! Type your name:</p>`,
+        body: `<p>${won ? 'What a mouse!' : 'The cats got you.'} Score: <b>${sc}</b></p>` +
+          `<p>${forFamily ? 'You made the family top 10!' : "That's a best score!"} Type your name:</p>`,
         input: save.lastName || '',
         buttons: [{
-          label: 'OK', def: true, fn: (name) => {
+          label: 'OK', def: true, fn: async (name) => {
             name = (name || '').trim().slice(0, 14) || 'Mouse';
             save.lastName = name;
-            save.scores.push({ name, score: sc, level: lv });
-            save.scores.sort((a, b) => b.score - a.score);
-            save.scores = save.scores.slice(0, MAX_SCORES);
+            if (local) {
+              save.scores.push({ name, score: sc, level: lv });
+              save.scores.sort((a, b) => b.score - a.score);
+              save.scores = save.scores.slice(0, MAX_SCORES);
+            }
             persist();
-            showScores(true);
+            let rank = null, list = family;
+            if (forFamily) {
+              const d = await postFamily(name, sc, lv);
+              if (d) { list = d.scores; rank = d.rank; }
+            }
+            showScores(true, { family: list, rank });
           },
         }],
       });
@@ -898,14 +935,22 @@
     });
   }
 
-  function showScores(afterGame) {
-    const list = save.scores.slice().sort((a, b) => b.score - a.score);
-    const rows = list.length
-      ? list.map((s, i) => `<tr><td>${i + 1}.</td><td>${esc(s.name)}</td><td class="n">${s.level}</td><td class="n">${s.score}</td></tr>`).join('')
-      : '<tr><td colspan="4">No scores yet.</td></tr>';
+  async function showScores(afterGame, known) {
+    const family = known ? known.family : await fetchFamily();
+    const myRank = known ? known.rank : null;
+    const table = (list, mark) => {
+      const rows = list.length
+        ? list.map((s, i) => `<tr${i + 1 === mark ? ' class="me"' : ''}><td>${i + 1}.</td><td>${esc(s.name)}</td><td class="n">${s.level}</td><td class="n">${s.score}</td></tr>`).join('')
+        : '<tr><td colspan="4">No scores yet.</td></tr>';
+      return `<table class="hs"><tr><th></th><th>Name</th><th class="n">Level</th><th class="n">Score</th></tr>${rows}</table>`;
+    };
+    const mine = save.scores.slice().sort((a, b) => b.score - a.score);
+    const body = family
+      ? `<h3>Family top 10</h3>${table(family, myRank)}<h3>This device</h3>${table(mine)}`
+      : table(mine);
     dialog({
       title: 'Best scores',
-      body: `<table class="hs"><tr><th></th><th>Name</th><th class="n">Level</th><th class="n">Score</th></tr>${rows}</table>`,
+      body,
       buttons: afterGame
         ? [{ label: 'Play again', def: true, fn: () => newGame(1) }]
         : [{ label: 'OK', def: true, fn: resumeAfterMenu },

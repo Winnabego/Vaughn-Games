@@ -15,6 +15,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `icons/`, `manifest.webmanifest` | The icon and the settings for "Add to Home Screen" |
 | `_headers` | Extra security and caching headers (Cloudflare Pages reads this file) |
 | `404.html` | The page shown for a wrong link |
+| `functions/api/scores/` | The family high scores (top 10 per game), run by Cloudflare, not served as a page |
 
 ## Adding a game
 
@@ -42,3 +43,17 @@ GitHub publishes the site: `.github/workflows/deploy.yml` sends it to Cloudflare
    `https://vaughn-games.pages.dev`.
 6. Cloudflare: Workers & Pages -> `vaughn-games` -> **Custom domains** -> **Set up a custom domain** ->
    `games.thevaughnlab.com`. The domain is already on Cloudflare, so it adds the DNS record and the certificate itself.
+
+## Family high scores (one-time setup)
+
+Snake and Squeak Attack share a family top 10 through `functions/api/scores/[game].js`, which keeps the lists in
+Cloudflare Workers KV. Until the steps below are done the games work as before, with only each phone's own best
+scores.
+
+1. Cloudflare dashboard -> **Storage & databases** -> **Workers KV** -> **Create instance**, name it `vaughn-games-scores`.
+2. **Workers & Pages** -> `vaughn-games` -> **Settings** -> **Bindings** -> **Add** -> **KV namespace**:
+   variable name `SCORES`, namespace `vaughn-games-scores`. Save.
+3. **Actions** tab -> **Deploy to Cloudflare Pages** -> **Run workflow** (a binding only reaches deploys made after it).
+
+To try it on your computer: `npx wrangler pages dev . --kv SCORES` in this folder, then open http://localhost:8788.
+To wipe a game's list, delete the key `top:snake` or `top:squeak-attack` in that KV namespace.

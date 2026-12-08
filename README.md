@@ -13,6 +13,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `snake/` | Snake |
 | `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
 | `minefield/` | Minefield: clear the board without digging up a mine; family best times per size |
+| `yacht/` | Yacht, the five-dice game, with a First-roll doubles mode; family top 10 for each mode |
 | `icons/`, `manifest.webmanifest` | The icon and the settings for "Add to Home Screen" |
 | `_headers` | Extra security and caching headers (Cloudflare Pages reads this file) |
 | `404.html` | The page shown for a wrong link |

@@ -55,7 +55,13 @@
       text-decoration: none;
       padding: 10px 4px;
     }
-    .scores { display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
+    .scores { display: flex; gap: 16px; font-variant-numeric: tabular-nums; margin-left: auto; }
+    .sound {
+      border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1;
+      padding: 10px 8px; cursor: pointer; border-radius: 10px;
+    }
+    .sound:focus-visible { outline: 2px solid var(--snake); }
+    .family .chase { margin: 2px 0 4px; color: var(--text); }
     .scores b { color: var(--text); }
     .scores span { color: var(--muted); }
     .stage {
@@ -156,6 +162,7 @@
   <div class="app" id="app">
     <header>
       <a href="/">&larr; Games</a>
+      <button class="sound" id="sound" type="button" aria-label="Sound on" aria-pressed="true">&#128266;</button>
       <div class="scores">
         <div><span>Score</span> <b id="score">0</b></div>
         <div><span>Best</span> <b id="best">0</b></div>
@@ -170,6 +177,7 @@
           <p id="message">Eat the apples. Don't hit the walls or yourself.</p>
           <button class="go" id="go" type="button">Play</button>
           <div class="family" id="family" hidden>
+            <p class="chase" id="chase" hidden></p>
             <p class="made" id="made" hidden>You made the family top 10! Type your name:</p>
             <form id="nameForm" hidden>
               <input id="nameInput" maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="Your name">
@@ -191,8 +199,8 @@
     </div>
 
     <p class="hint">
-      <span class="keys-hint">Arrow keys or WASD to steer, space to pause.</span>
-      <span class="touch-hint">Swipe on the board or use the buttons.</span>
+      <span class="keys-hint">Arrow keys or WASD to steer, space to pause, M for sound. Gold apples are worth 3.</span>
+      <span class="touch-hint">Swipe anywhere or use the buttons. Gold apples are worth 3.</span>
     </p>
   </div>
 
@@ -205,6 +213,10 @@
     var FASTEST_STEP = 65;         // ms per move at most speed
     var SPEEDUP = 4;               // ms faster per apple
     var BEST_KEY = 'vaughn-games.snake.best';
+    var SOUND_KEY = 'vaughn-games.snake.sound';
+    var GOLD_CHANCE = 0.18;        // chance a gold apple shows up after an apple is eaten
+    var GOLD_MS = 5000;            // how long a gold apple stays
+    var GOLD_POINTS = 3;
     var NAME_KEY = 'vaughn-games.name';
     var SCORES_URL = '/api/scores/snake';
 
@@ -229,6 +241,52 @@
     var isTouch = ('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     if (isTouch) document.getElementById('app').classList.add('touch');
 
+    // --- sound: a tiny synth, no files ---
+    var soundOn = true;
+    try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { /* default on */ }
+    var soundButton = document.getElementById('sound');
+    var audio = null;
+    function unlockAudio() {
+      if (!soundOn) return;
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (e) { audio = null; }
+    }
+    function tone(freq, start, length, type, volume, slideTo) {
+      if (!soundOn || !audio) return;
+      var t = audio.currentTime + start;
+      var osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + length);
+      gain.gain.setValueAtTime(volume || 0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + length + 0.02);
+    }
+    var sfx = {
+      eat: function () { tone(520, 0, 0.07, 'square', 0.05, 880); },
+      gold: function () { [660, 880, 1175, 1568].forEach(function (f, i) { tone(f, i * 0.06, 0.12, 'triangle', 0.08); }); },
+      goldGone: function () { tone(440, 0, 0.12, 'triangle', 0.04, 300); },
+      over: function () { tone(330, 0, 0.18, 'sawtooth', 0.06, 160); tone(160, 0.18, 0.35, 'sawtooth', 0.06, 70); },
+      win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.2, 'triangle', 0.08); }); }
+    };
+    function showSound() {
+      soundButton.innerHTML = soundOn ? '&#128266;' : '&#128263;';
+      soundButton.setAttribute('aria-pressed', String(soundOn));
+      soundButton.setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off');
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) { /* private mode */ }
+      showSound();
+      if (soundOn) { unlockAudio(); sfx.eat(); }
+    }
+    soundButton.addEventListener('click', function (e) { e.stopPropagation(); toggleSound(); soundButton.blur(); });
+    showSound();
+
     // --- best score (kept on this phone only; works without it too) ---
     function readBest() {
       try { return parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { return 0; }
@@ -238,15 +296,20 @@
     }
 
     // --- game state ---
-    var snake, dir, queue, apple, score, best = readBest(), state = 'ready', stepMs, acc = 0, lastTime = 0;
+    var snake, prev, grew, dir, queue, apple, gold, goldLeft, eaten, score, best = readBest(), state = 'ready', stepMs, acc = 0, lastTime = 0;
     var cell = 20, size = GRID * 20;
 
     function reset() {
       var mid = Math.floor(GRID / 2);
       snake = [{ x: mid, y: mid }, { x: mid - 1, y: mid }, { x: mid - 2, y: mid }];
+      prev = snake.slice();
+      grew = false;
       dir = 'right';
       queue = [];
       score = 0;
+      eaten = 0;
+      gold = null;
+      goldLeft = 0;
       stepMs = START_STEP;
       acc = 0;
       apple = placeApple();
@@ -257,7 +320,7 @@
       var free = [];
       for (var y = 0; y < GRID; y++) {
         for (var x = 0; x < GRID; x++) {
-          if (!onSnake(x, y)) free.push({ x: x, y: y });
+          if (!onSnake(x, y) && !(apple && apple.x === x && apple.y === y) && !(gold && gold.x === x && gold.y === y)) free.push({ x: x, y: y });
         }
       }
       if (free.length === 0) return null;
@@ -292,7 +355,8 @@
       if (queue.length) dir = queue.shift();
       var head = snake[0];
       var next = { x: head.x + DIRS[dir].x, y: head.y + DIRS[dir].y };
-      var eating = apple && next.x === apple.x && next.y === apple.y;
+      var eatingGold = gold && next.x === gold.x && next.y === gold.y;
+      var eating = (apple && next.x === apple.x && next.y === apple.y) || eatingGold;
 
       if (next.x < 0 || next.y < 0 || next.x >= GRID || next.y >= GRID) return gameOver('You hit the wall.');
       // The tail moves away this step unless we're eating, so it's safe to move into it.
@@ -301,21 +365,38 @@
         if (body[i].x === next.x && body[i].y === next.y) return gameOver('You ran into yourself.');
       }
 
+      prev = snake.slice();
+      grew = eating;
       snake.unshift(next);
       if (eating) {
-        score++;
-        stepMs = Math.max(FASTEST_STEP, START_STEP - score * SPEEDUP);
+        eaten++;
+        stepMs = Math.max(FASTEST_STEP, START_STEP - eaten * SPEEDUP);
+        if (eatingGold) {
+          score += GOLD_POINTS;
+          gold = null;
+          sfx.gold();
+          buzz([15, 40, 15]);
+        } else {
+          score++;
+          sfx.eat();
+          buzz(15);
+          apple = null;
+          apple = placeApple();
+          if (!gold && apple && Math.random() < GOLD_CHANCE) {
+            gold = placeApple();
+            goldLeft = GOLD_MS;
+          }
+        }
         if (score > best) { best = score; saveBest(best); }
         updateScores();
-        buzz(15);
-        apple = placeApple();
-        if (!apple) return gameOver('You filled the whole board!', true);
+        if (!apple && !gold) return gameOver('You filled the whole board!', true);
       } else {
         snake.pop();
       }
     }
 
     function start() {
+      unlockAudio();
       reset();
       state = 'playing';
       overlay.hidden = true;
@@ -341,6 +422,8 @@
     function gameOver(reason, won) {
       state = 'over';
       buzz(won ? [30, 60, 30] : 120);
+      if (won) sfx.win(); else sfx.over();
+      acc = stepMs;
       var line = reason + ' Score ' + score + '.';
       if (score > 0 && score === best) line += ' New best!';
       showOverlay(won ? 'You win!' : 'Game over', line, 'Play again');
@@ -352,6 +435,7 @@
     var familyEl = document.getElementById('family');
     var familyList = document.getElementById('familyList');
     var madeEl = document.getElementById('made');
+    var chaseEl = document.getElementById('chase');
     var nameForm = document.getElementById('nameForm');
     var nameInput = document.getElementById('nameInput');
     var pendingScore = 0, familyScores = null;
@@ -389,6 +473,7 @@
 
     function hideNameForm() {
       pendingScore = 0;
+      chaseEl.hidden = true;
       madeEl.textContent = 'You made the family top 10! Type your name:';
       madeEl.hidden = true;
       nameForm.hidden = true;
@@ -404,6 +489,15 @@
       fetchFamily().then(function (list) {
         if (state === 'playing') return;
         var makesIt = value > 0 && (list.length < 10 || value > list[list.length - 1].score);
+        var leader = list[0];
+        if (leader && value > 0) {
+          chaseEl.textContent = value > leader.score
+            ? 'A new family record! ' + leader.name + ' had ' + leader.score + '.'
+            : value === leader.score
+              ? 'You tied ' + leader.name + "'s record of " + leader.score + '!'
+              : (leader.score - value) + ' short of ' + leader.name + "'s record (" + leader.score + ').';
+          chaseEl.hidden = false;
+        }
         if (makesIt) {
           pendingScore = value;
           madeEl.hidden = false;
@@ -478,18 +572,27 @@
       draw();
     }
 
-    function roundRect(x, y, w, h, r) {
+    function lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+
+    // The snake is drawn between its last two steps (t from 0 to 1), so it glides instead of jumping.
+    function bodyPath(t) {
+      var pts = [lerp(snake[1] || snake[0], snake[0], t)];
+      for (var i = 1; i < snake.length; i++) pts.push(snake[i]);
+      if (!grew && prev.length === snake.length) pts.push(lerp(prev[prev.length - 1], snake[snake.length - 1], t));
+      return pts;
+    }
+
+    function drawApple(a, color, leaf, scale) {
+      ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
+      ctx.arc((a.x + 0.5) * cell, (a.y + 0.55) * cell, cell * 0.38 * scale, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = leaf;
+      ctx.fillRect((a.x + 0.48) * cell, (a.y + 0.08) * cell, Math.max(2, cell * 0.1), cell * 0.18);
     }
 
     function draw() {
+      var t = (state === 'playing' || state === 'paused') ? Math.min(1, acc / stepMs) : 1;
       ctx.fillStyle = '#1b1f29';
       ctx.fillRect(0, 0, size, size);
       ctx.fillStyle = '#1f2430';
@@ -497,29 +600,44 @@
         for (var x = (y % 2); x < GRID; x += 2) ctx.fillRect(x * cell, y * cell, cell, cell);
       }
 
-      if (apple) {
-        ctx.fillStyle = '#ff5d5d';
+      if (apple) drawApple(apple, '#ff5d5d', '#4cc47e', 1);
+      if (gold) {
+        // A shrinking ring shows how long the gold apple has left.
+        var left = Math.max(0, goldLeft / GOLD_MS);
+        var pulse = 1 + 0.08 * Math.sin(performance.now() / 120);
+        ctx.strokeStyle = 'rgba(255, 209, 64, 0.55)';
+        ctx.lineWidth = Math.max(1.5, cell * 0.08);
         ctx.beginPath();
-        ctx.arc((apple.x + 0.5) * cell, (apple.y + 0.55) * cell, cell * 0.38, 0, Math.PI * 2);
+        ctx.arc((gold.x + 0.5) * cell, (gold.y + 0.55) * cell, cell * 0.48, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
+        ctx.stroke();
+        drawApple(gold, '#ffd140', '#4cc47e', pulse);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.beginPath();
+        ctx.arc((gold.x + 0.38) * cell, (gold.y + 0.42) * cell, cell * 0.08, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#4cc47e';
-        ctx.fillRect((apple.x + 0.48) * cell, (apple.y + 0.08) * cell, Math.max(2, cell * 0.1), cell * 0.18);
       }
 
-      var pad = Math.max(1, cell * 0.08);
-      for (var i = snake.length - 1; i >= 0; i--) {
-        ctx.fillStyle = i === 0 ? '#8ee6b0' : '#4cc47e';
-        roundRect(snake[i].x * cell + pad, snake[i].y * cell + pad, cell - pad * 2, cell - pad * 2, cell * 0.28);
-      }
+      var pts = bodyPath(t).map(function (p) { return { x: (p.x + 0.5) * cell, y: (p.y + 0.5) * cell }; });
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#4cc47e';
+      ctx.lineWidth = cell * 0.78;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
 
-      // eyes on the head, looking where it's going
-      var h = snake[0], d = DIRS[dir];
-      var cx = (h.x + 0.5) * cell, cy = (h.y + 0.5) * cell;
+      // the head, with eyes looking where it's going
+      var h = pts[0], d = DIRS[dir];
+      ctx.fillStyle = '#8ee6b0';
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, cell * 0.43, 0, Math.PI * 2);
+      ctx.fill();
       var side = { x: -d.y, y: d.x };
       ctx.fillStyle = '#14171f';
-      for (var s = -1; s <= 1; s += 2) {
+      for (var s2 = -1; s2 <= 1; s2 += 2) {
         ctx.beginPath();
-        ctx.arc(cx + d.x * cell * 0.18 + side.x * s * cell * 0.2, cy + d.y * cell * 0.18 + side.y * s * cell * 0.2, Math.max(1.5, cell * 0.08), 0, Math.PI * 2);
+        ctx.arc(h.x + d.x * cell * 0.18 + side.x * s2 * cell * 0.2, h.y + d.y * cell * 0.18 + side.y * s2 * cell * 0.2, Math.max(1.5, cell * 0.08), 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -528,6 +646,10 @@
       var dt = Math.min(250, time - (lastTime || time));
       lastTime = time;
       if (state === 'playing') {
+        if (gold) {
+          goldLeft -= dt;
+          if (goldLeft <= 0) { gold = null; sfx.goldGone(); }
+        }
         acc += dt;
         while (acc >= stepMs && state === 'playing') {
           acc -= stepMs;
@@ -545,6 +667,7 @@
     };
     document.addEventListener('keydown', function (e) {
       if (e.target === nameInput) return;
+      if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
       if (KEYS[e.key]) {
         e.preventDefault();
         turn(KEYS[e.key]);
@@ -558,13 +681,18 @@
     // Swipe anywhere on the board (or its overlay). A turn fires as soon as the finger has moved far enough,
     // so you don't have to lift it, and keeps working for the next turn from where the finger is now.
     var touchStart = null;
+    // Swipes count anywhere on the page, except on buttons, links and the top 10 box.
+    function ignoreTouch(e) {
+      return e.target.closest && e.target.closest('button, a, input, .family');
+    }
     function onTouchStart(e) {
+      if (ignoreTouch(e)) { touchStart = null; return; }
       var t = e.changedTouches[0];
       touchStart = { x: t.clientX, y: t.clientY, moved: false };
     }
     function onTouchMove(e) {
-      e.preventDefault();
       if (!touchStart) return;
+      e.preventDefault();
       var t = e.changedTouches[0];
       var dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
       var need = Math.max(18, cell * 0.8);
@@ -576,16 +704,14 @@
     function onTouchEnd(e) {
       var wasTap = touchStart && !touchStart.moved;
       touchStart = null;
-      if (wasTap && state !== 'playing') {
+      if (wasTap && state !== 'playing' && stage.contains(e.target)) {
         e.preventDefault();
         primary();
       }
     }
-    [canvas, overlay].forEach(function (el) {
-      el.addEventListener('touchstart', onTouchStart, { passive: true });
-      el.addEventListener('touchmove', onTouchMove, { passive: false });
-      el.addEventListener('touchend', onTouchEnd, { passive: false });
-    });
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd, { passive: false });
 
     overlay.addEventListener('click', primary);
 
@@ -623,7 +749,10 @@
       get score() { return score; },
       get length() { return snake.length; },
       get head() { return { x: snake[0].x, y: snake[0].y }; },
-      get apple() { return apple && { x: apple.x, y: apple.y }; }
+      get apple() { return apple && { x: apple.x, y: apple.y }; },
+      get gold() { return gold && { x: gold.x, y: gold.y }; },
+      // Test pages only (#test): put a gold apple down now.
+      spawnGold: location.hash === '#test' ? function () { gold = placeApple(); goldLeft = GOLD_MS; return gold; } : undefined
     };
   })();
   </script>

@@ -11,7 +11,7 @@ const TOP = 10;
 
 // Each game, with the most a real game could score, so a typo or a fiddled request can't take the top spot forever.
 const GAMES = {
-  snake: { maxScore: 18 * 18, levels: false },
+  snake: { maxScore: 2000, levels: false },  // gold apples are worth 3, so more than the 324 squares
   'squeak-attack': { maxScore: 9999999, levels: 30 },
 };
 

@@ -69,6 +69,8 @@
     .name { font-weight: 600; font-size: 18px; }
     .about { color: var(--muted); font-size: 14px; }
     .tip { color: var(--muted); font-size: 14px; margin-top: 28px; }
+    .leader { display: block; font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .leader[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -93,6 +95,7 @@
           <span>
             <span class="name">Snake</span><br>
             <span class="about">Eat the apples, don't hit the walls or yourself.</span>
+            <span class="leader" data-game="snake" hidden></span>
           </span>
         </a>
       </li>
@@ -113,6 +116,7 @@
           <span>
             <span class="name">Squeak Attack</span><br>
             <span class="about">Push crates to trap the cats, then eat the cheese. 30 levels.</span>
+            <span class="leader" data-game="squeak-attack" hidden></span>
           </span>
         </a>
       </li>
@@ -158,5 +162,20 @@
 
     <p class="tip">Tip: add this page to your home screen (Share, then "Add to Home Screen" on iPhone, or the menu on Android) and it opens like an app.</p>
   </main>
+  <script>
+    // Each game's family leader, from the shared high scores. If they can't be reached, the line stays hidden.
+    document.querySelectorAll('.leader[data-game]').forEach(function (el) {
+      fetch('/api/scores/' + el.getAttribute('data-game'), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var top = d.scores && d.scores[0];
+          if (!top) return;
+          el.textContent = '\uD83C\uDFC6 ' + top.name + ' \u00B7 ' + Number(top.score).toLocaleString('en-US');
+          el.setAttribute('aria-label', 'Family leader: ' + top.name + ', ' + top.score);
+          el.hidden = false;
+        })
+        .catch(function () { /* no family scores yet */ });
+    });
+  </script>
 </body>
 </html>

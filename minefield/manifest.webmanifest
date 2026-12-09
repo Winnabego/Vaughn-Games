@@ -1,0 +1,27 @@
+{
+  "id": "/minefield/",
+  "name": "Minefield",
+  "short_name": "Minefield",
+  "start_url": "/minefield/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#14171f",
+  "theme_color": "#14171f",
+  "icons": [
+    {
+      "src": "/minefield/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/minefield/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/minefield/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

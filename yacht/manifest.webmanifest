@@ -1,0 +1,27 @@
+{
+  "id": "/yacht/",
+  "name": "Yacht",
+  "short_name": "Yacht",
+  "start_url": "/yacht/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f5b3f",
+  "theme_color": "#0f5b3f",
+  "icons": [
+    {
+      "src": "/yacht/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/yacht/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/yacht/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

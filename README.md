@@ -14,10 +14,16 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
 | `minefield/` | Minefield: clear the board without digging up a mine; family best times per size |
 | `yacht/` | Yacht, the five-dice game, with a First-roll doubles mode; family top 10 for each mode |
-| `icons/`, `manifest.webmanifest` | The icon and the settings for "Add to Home Screen" |
+| `icons/`, `manifest.webmanifest` | The Vaughn Games icon and the settings for "Add to Home Screen" |
 | `_headers` | Extra security and caching headers (Cloudflare Pages reads this file) |
 | `404.html` | The page shown for a wrong link |
 | `functions/api/scores/` | The family high scores (top 10 per game), run by Cloudflare, not served as a page |
+
+## Icons
+
+Each game folder has its own `icon.svg`, `icon-180.png`, `icon-192.png`, `icon-512.png` and `manifest.webmanifest`,
+so a game added to a home screen by itself gets its own icon and opens straight into that game. The PNGs are made
+from the SVG: draw the SVG, then render it at 180, 192 and 512 pixels (any SVG-to-PNG tool or a browser screenshot).
 
 ## Adding a game
 

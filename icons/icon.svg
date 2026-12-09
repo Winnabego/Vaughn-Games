@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#14171f"/>
-  <g fill="#4cc47e">
-    <rect x="72" y="296" width="72" height="72" rx="18"/>
-    <rect x="152" y="296" width="72" height="72" rx="18"/>
-    <rect x="232" y="296" width="72" height="72" rx="18"/>
-    <rect x="232" y="216" width="72" height="72" rx="18"/>
-  </g>
-  <rect x="232" y="136" width="72" height="72" rx="18" fill="#8ee6b0"/>
-  <circle cx="392" cy="172" r="36" fill="#ff5d5d"/>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e9e5b"/><stop offset="1" stop-color="#1a6b3c"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <path d="M150 170h212c62 0 98 60 108 140 8 64-30 92-62 68l-58-46H162l-58 46c-32 24-70-4-62-68 10-80 46-140 108-140z" fill="#14171f"/>
+  <rect x="140" y="232" width="24" height="76" rx="6" fill="#eef0f5"/><rect x="114" y="258" width="76" height="24" rx="6" fill="#eef0f5"/>
+  <circle cx="352" cy="244" r="17" fill="#ffd140"/><circle cx="392" cy="276" r="17" fill="#ff5d5d"/><circle cx="312" cy="276" r="17" fill="#5aa2ff"/><circle cx="352" cy="308" r="17" fill="#4cc47e"/>
+  <text x="256" y="128" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="800" font-size="64" fill="#ffffff" letter-spacing="4">VAUGHN</text>
 </svg>

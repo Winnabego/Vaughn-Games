@@ -13,196 +13,128 @@
   <meta name="apple-mobile-web-app-title" content="Vaughn Games">
   <style>
     :root {
-      --bg: #f4f5f8;
-      --card: #ffffff;
+      --bg: #eef1f6;
+      --bg2: #dfe7f1;
+      --tile: #ffffff;
       --text: #1b1e26;
       --muted: #5d6475;
       --line: #dfe2ea;
-      --accent: #2e9e5b;
+      --accent: #1f8a4c;
+      --shadow: 0 1px 2px rgba(20, 30, 50, 0.06), 0 6px 18px rgba(20, 30, 50, 0.08);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #14171f;
-        --card: #1d212c;
+        --bg: #11141b;
+        --bg2: #1b2130;
+        --tile: #1d222e;
         --text: #eef0f5;
         --muted: #9aa1b2;
-        --line: #2c3240;
-        --accent: #4cc47e;
+        --line: #2b3242;
+        --accent: #5fd38d;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.35);
       }
     }
     * { box-sizing: border-box; }
+    html { background: var(--bg); }
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background: radial-gradient(120% 60% at 50% 0%, var(--bg2), var(--bg) 70%) no-repeat;
       color: var(--text);
-      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
     main {
-      max-width: 640px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: calc(32px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+      padding: calc(24px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
     }
-    h1 { font-size: 28px; margin: 0 0 4px; }
-    .lead { color: var(--muted); margin: 0 0 24px; }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    header { display: flex; align-items: center; gap: 12px; margin: 4px 4px 22px; }
+    header img { width: 44px; height: 44px; border-radius: 11px; box-shadow: var(--shadow); }
+    h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+    .board {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; gap: 14px;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (min-width: 520px) { .board { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
     a.game {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 16px;
-      background: var(--card);
+      height: 100%;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 18px 10px 14px;
+      background: var(--tile);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      color: inherit;
-      text-decoration: none;
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      color: inherit; text-decoration: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
-    a.game:hover, a.game:focus-visible { border-color: var(--accent); outline: none; }
-    .thumb {
-      flex: none;
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      background: #14171f;
-      display: grid;
-      place-items: center;
+    a.game:hover, a.game:focus-visible { transform: translateY(-3px); border-color: var(--accent); outline: none; }
+    a.game:active { transform: scale(0.96); }
+    .icon {
+      width: 84px; height: 84px;
+      border-radius: 22%;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      display: block;
     }
-    .name { font-weight: 600; font-size: 18px; }
-    .about { color: var(--muted); font-size: 14px; }
-    .tip { color: var(--muted); font-size: 14px; margin-top: 28px; }
-    .leader { display: block; font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .leader[hidden] { display: none; }
+    .name { font-weight: 700; font-size: 17px; margin-top: 12px; }
+    .leader {
+      min-height: 36px; margin-top: 4px;
+      display: flex; flex-direction: column; align-items: center;
+      font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums;
+    }
+    .leader .who { font-weight: 600; color: var(--accent); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .leader .what { color: var(--muted); }
+    .leader.none { color: var(--muted); opacity: 0.7; }
+    .tip { color: var(--muted); font-size: 13px; text-align: center; margin: 28px 12px 0; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Vaughn Games</h1>
-    <p class="lead">Little games made at home. Tap one to play.</p>
+    <header>
+      <img src="/icons/icon-180.png" alt="">
+      <h1>Vaughn Games</h1>
+    </header>
 
-    <ul>
-      <!-- To add a game: copy this <li>, change the link, the name and the line under it. -->
-      <li>
-        <a class="game" href="/snake/">
-          <span class="thumb" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 6 6">
-              <rect x="0.6" y="3.6" width="0.8" height="0.8" fill="#4cc47e"/>
-              <rect x="1.6" y="3.6" width="0.8" height="0.8" fill="#4cc47e"/>
-              <rect x="2.6" y="3.6" width="0.8" height="0.8" fill="#4cc47e"/>
-              <rect x="2.6" y="2.6" width="0.8" height="0.8" fill="#4cc47e"/>
-              <rect x="2.6" y="1.6" width="0.8" height="0.8" fill="#8ee6b0"/>
-              <circle cx="5" cy="2" r="0.45" fill="#ff5d5d"/>
-            </svg>
-          </span>
-          <span>
-            <span class="name">Snake</span><br>
-            <span class="about">Eat the apples, don't hit the walls or yourself.</span>
-            <span class="leader" data-game="snake" hidden></span>
-          </span>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="/squeak-attack/">
-          <span class="thumb" aria-hidden="true">
-            <svg width="40" height="40" viewBox="0 0 16 16" shape-rendering="crispEdges">
-              <rect x="1" y="1" width="6" height="6" fill="#c4844a" stroke="#5a3412" stroke-width="0.6"/>
-              <rect x="9" y="9" width="6" height="6" fill="#c4844a" stroke="#5a3412" stroke-width="0.6"/>
-              <path d="M9 7 L15 2 L15 7 Z" fill="#f8d63e" stroke="#161616" stroke-width="0.5"/>
-              <ellipse cx="4.5" cy="12" rx="3" ry="2" fill="#a3a3ad"/>
-              <circle cx="7" cy="11" r="1.2" fill="#a3a3ad"/>
-              <circle cx="6.4" cy="9.8" r="0.7" fill="#f28da5"/>
-              <circle cx="7.4" cy="10.8" r="0.3" fill="#161616"/>
-              <path d="M1.6 12 Q0.4 13 1 14.6" stroke="#f28da5" stroke-width="0.5" fill="none"/>
-            </svg>
-          </span>
-          <span>
-            <span class="name">Squeak Attack</span><br>
-            <span class="about">Push crates to trap the cats, then eat the cheese. 30 levels.</span>
-            <span class="leader" data-game="squeak-attack" hidden></span>
-          </span>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="/minefield/">
-          <span class="thumb" aria-hidden="true">
-            <svg width="38" height="38" viewBox="0 0 12 12">
-              <rect x="0.5" y="0.5" width="5" height="5" rx="0.8" fill="#3a4458"/>
-              <rect x="6.5" y="0.5" width="5" height="5" rx="0.8" fill="#f4f5f8"/>
-              <text x="9" y="4.6" font-size="4.2" font-weight="700" text-anchor="middle" fill="#2f6fd6" font-family="system-ui, sans-serif">1</text>
-              <rect x="0.5" y="6.5" width="5" height="5" rx="0.8" fill="#f4f5f8"/>
-              <circle cx="3" cy="9" r="1.4" fill="#14171f"/>
-              <path d="M3 6.9v4.2M0.9 9h4.2" stroke="#14171f" stroke-width="0.5"/>
-              <rect x="6.5" y="6.5" width="5" height="5" rx="0.8" fill="#3a4458"/>
-              <path d="M8.2 7.6v3" stroke="#eef0f5" stroke-width="0.5"/>
-              <path d="M8.4 7.6l2.2 0.8-2.2 0.8z" fill="#ff6b6b"/>
-            </svg>
-          </span>
-          <span>
-            <span class="name">Minefield</span><br>
-            <span class="about">Clear the field without digging up a mine. Three sizes.</span>
-            <span class="leader" data-game="minefield-hard,minefield-medium,minefield-easy" data-labels="Hard,Medium,Easy" data-format="time" hidden></span>
-          </span>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="/yacht/">
-          <span class="thumb" aria-hidden="true">
-            <svg width="38" height="38" viewBox="0 0 12 12">
-              <rect x="0.6" y="2.6" width="5.4" height="5.4" rx="1.1" fill="#fffef8" transform="rotate(-10 3.3 5.3)"/>
-              <g fill="#1d2320" transform="rotate(-10 3.3 5.3)"><circle cx="2" cy="3.9" r="0.5"/><circle cx="3.3" cy="5.3" r="0.5"/><circle cx="4.6" cy="6.7" r="0.5"/></g>
-              <rect x="5.8" y="4.4" width="5.4" height="5.4" rx="1.1" fill="#e8b33c" transform="rotate(12 8.5 7.1)"/>
-              <g fill="#2b1d00" transform="rotate(12 8.5 7.1)"><circle cx="7.2" cy="5.7" r="0.5"/><circle cx="9.8" cy="5.7" r="0.5"/><circle cx="7.2" cy="8.5" r="0.5"/><circle cx="9.8" cy="8.5" r="0.5"/><circle cx="8.5" cy="7.1" r="0.5"/></g>
-            </svg>
-          </span>
-          <span>
-            <span class="name">Yacht</span><br>
-            <span class="about">The five-dice scoring game, plus a first-roll doubles mode.</span>
-            <span class="leader" data-game="yacht-doubles,yacht" data-labels="Doubles,Classic" hidden></span>
-          </span>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="https://craps.thevaughnlab.com/">
-          <span class="thumb" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 12 12">
-              <rect x="0.5" y="3" width="6" height="6" rx="1.2" fill="#e0453a"/>
-              <circle cx="2" cy="4.5" r="0.6" fill="#fff"/>
-              <circle cx="3.5" cy="6" r="0.6" fill="#fff"/>
-              <circle cx="5" cy="7.5" r="0.6" fill="#fff"/>
-              <rect x="6" y="1.5" width="5.5" height="5.5" rx="1.1" fill="#f2f2f2"/>
-              <circle cx="7.5" cy="3" r="0.55" fill="#222"/>
-              <circle cx="10" cy="3" r="0.55" fill="#222"/>
-              <circle cx="7.5" cy="5.5" r="0.55" fill="#222"/>
-              <circle cx="10" cy="5.5" r="0.55" fill="#222"/>
-            </svg>
-          </span>
-          <span>
-            <span class="name">Craps</span><br>
-            <span class="about">Casino craps and crapless craps, with play money.</span>
-          </span>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="https://go.thevaughnlab.com/">
-          <span class="thumb" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 12 12">
-              <rect x="0.5" y="0.5" width="11" height="11" rx="1" fill="#dcb35c"/>
-              <path d="M2 2 V10 M4.67 2 V10 M7.33 2 V10 M10 2 V10 M2 2 H10 M2 4.67 H10 M2 7.33 H10 M2 10 H10" stroke="#5a3d12" stroke-width="0.35"/>
-              <circle cx="4.67" cy="4.67" r="1.15" fill="#161616"/>
-              <circle cx="7.33" cy="7.33" r="1.15" fill="#f5f5f5" stroke="#555" stroke-width="0.25"/>
-              <circle cx="7.33" cy="4.67" r="1.15" fill="#161616"/>
-            </svg>
-          </span>
-          <span>
-            <span class="name">Go</span><br>
-            <span class="about">Learn and play Go with Shiro, against the computer or family online.</span>
-          </span>
-        </a>
-      </li>
+    <ul class="board">
+      <!-- To add a game: copy one <li>, change the link, icon and name.
+           data-game on .leader lists its score boards (first with a score is shown). -->
+      <li><a class="game" href="/snake/">
+        <img class="icon" src="/snake/icon-180.png" alt="">
+        <span class="name">Snake</span>
+        <span class="leader" data-game="snake"></span>
+      </a></li>
+      <li><a class="game" href="/squeak-attack/">
+        <img class="icon" src="/squeak-attack/icon-180.png" alt="">
+        <span class="name">Squeak Attack</span>
+        <span class="leader" data-game="squeak-attack"></span>
+      </a></li>
+      <li><a class="game" href="/minefield/">
+        <img class="icon" src="/minefield/icon-180.png" alt="">
+        <span class="name">Minefield</span>
+        <span class="leader" data-game="minefield-hard,minefield-medium,minefield-easy" data-labels="Hard,Medium,Easy" data-format="time"></span>
+      </a></li>
+      <li><a class="game" href="/yacht/">
+        <img class="icon" src="/yacht/icon-180.png" alt="">
+        <span class="name">Yacht</span>
+        <span class="leader" data-game="yacht-doubles,yacht" data-labels="Doubles,Classic"></span>
+      </a></li>
+      <li><a class="game" href="https://craps.thevaughnlab.com/">
+        <img class="icon" src="/icons/craps-180.png" alt="">
+        <span class="name">Craps</span>
+        <span class="leader"></span>
+      </a></li>
+      <li><a class="game" href="https://go.thevaughnlab.com/">
+        <img class="icon" src="/icons/go-180.png" alt="">
+        <span class="name">Go</span>
+        <span class="leader"></span>
+      </a></li>
     </ul>
 
-    <p class="tip">Tip: add this page to your home screen (Share, then "Add to Home Screen" on iPhone, or the menu on Android) and it opens like an app.</p>
+    <p class="tip">Add this page to your home screen (Share, then "Add to Home Screen") and it opens like an app.</p>
   </main>
   <script>
-    // Each game's family leader, from the shared high scores. If they can't be reached, the line stays hidden.
+    // Each game's family leader, from the shared high scores. If they cannot be reached, the space stays empty.
     // A card can list several boards (hardest first, as in data-game="a,b"); it shows the first one with a score.
     function fmtScore(score, format) {
       if (format !== 'time') return Number(score).toLocaleString('en-US');
@@ -225,7 +157,15 @@
           if (!top) continue;
           var label = labels[i] ? labels[i] + ': ' : '';
           var value = fmtScore(top.score, format);
-          el.textContent = '\uD83C\uDFC6 ' + label + top.name + ' \u00B7 ' + value;
+          el.textContent = '';
+          var who = document.createElement('span');
+          who.className = 'who';
+          who.textContent = '\uD83C\uDFC6 ' + top.name;
+          var what = document.createElement('span');
+          what.className = 'what';
+          what.textContent = (labels[i] ? labels[i] + ' \u00B7 ' : '') + value;
+          el.appendChild(who);
+          el.appendChild(what);
           el.setAttribute('aria-label', 'Family leader, ' + label + top.name + ', ' + value);
           el.hidden = false;
           return;

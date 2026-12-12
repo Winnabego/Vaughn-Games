@@ -283,6 +283,11 @@
     animation: slideInTile 0.25s ease-out;
   }
 
+  /* "Print Full Guide" shows every section on one page (also handy where the browser can't print by itself) */
+  body.full-guide .tab-panel { display: block !important; margin-bottom: 24px; }
+  body.full-guide nav[aria-label="Rulebook sections"], body.full-guide #section-pager { display: none; }
+  body.full-guide #print-banner { margin-bottom: 24px; }
+
   @media (max-width: 640px) {
     .wall-stack { width: 9px; height: 15px; border-bottom-width: 4px; }
     .wall-stack.horiz { width: 15px; height: 9px; border-bottom-width: 3px; }
@@ -294,7 +299,14 @@
     @page { size: letter; margin: 0.45in 0.5in; }
     body { background: #FFFFFF !important; color: #000000 !important; }
     .no-print { display: none !important; }
-    .tab-panel { display: block !important; page-break-inside: avoid; margin-bottom: 24px; }
+    .tab-panel { display: block !important; margin-bottom: 24px; }
+    #print-banner { display: none !important; }
+    /* Animations don't run on paper: show everything in its final place */
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    /* Keep each card whole, rather than each (much taller) section, so pages fill up */
+    .tab-panel .rounded-xl, .tab-panel .rounded-lg, .tab-panel h2, .tab-panel h3, .tab-panel tr { break-inside: avoid; }
+    .tab-panel h2, .tab-panel h3 { break-after: avoid; }
+    .table-perspective { break-inside: avoid; }
     .print-section-break { page-break-before: auto; border-top: 2px solid #CBD5E1; padding-top: 16px; }
   }
 
@@ -375,6 +387,14 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div id="print-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-slate-800 space-y-2 no-print">
+      <div><strong>Full guide:</strong> all 9 sections are shown below, ready to print.</div>
+      <div id="print-tip" class="text-xs text-slate-700">No print window? Use your browser's menu instead: on iPhone, tap <strong>Share</strong> and then <strong>Print</strong> (or <strong>Save to Files</strong> for a PDF). If you opened this from a home-screen icon, open the guide in Safari first, since home-screen apps can't print.</div>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button id="btn-print-again" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold transition">Print</button>
+        <button id="btn-exit-print" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-emerald-900 text-xs font-semibold hover:bg-emerald-100 transition">Back to Sections</button>
+      </div>
+    </div>
 
     <!-- ==================== SECTION 1: SETUP & DEAL ==================== -->
     <section id="tab-setup" class="tab-panel active space-y-6">
@@ -1348,8 +1368,25 @@
       });
     });
 
-    // Printing shows every section in order (see the print styles above).
-    document.getElementById('btn-print').addEventListener('click', () => window.print());
+    // "Print Full Guide": show every section on one page, then ask the browser to print.
+    // Some browsers (iPhone home-screen apps, some phone browsers) quietly ignore window.print(), so the
+    // banner stays up with the all-sections view and a tip for printing from the browser's own menu.
+    function tryPrint() {
+      try { window.print(); } catch (err) { /* the banner explains the other way */ }
+    }
+    function showFullGuide() {
+      document.body.classList.add('full-guide');
+      document.getElementById('print-banner').classList.remove('hidden');
+      window.scrollTo({ top: 0 });
+      setTimeout(tryPrint, 300);
+    }
+    document.getElementById('btn-print').addEventListener('click', showFullGuide);
+    document.getElementById('btn-print-again').addEventListener('click', tryPrint);
+    document.getElementById('btn-exit-print').addEventListener('click', () => {
+      document.body.classList.remove('full-guide');
+      document.getElementById('print-banner').classList.add('hidden');
+      window.scrollTo({ top: 0 });
+    });
 
     let previousTab = 'setup';
     let previousScrollY = 0;

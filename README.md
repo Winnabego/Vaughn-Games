@@ -79,6 +79,8 @@ npx tailwindcss@3.4.17 --content mahjong/index.html -i mahjong/tailwind.in.css -
 
 Dark mode for the guide is in the page's own `<style>` block, which remaps the light Tailwind colours.
 
+The tile pictures are drawn by `mahjong/tiles.js`. Their characters (winds, dragons, the character suit) are outlines taken from the Yuji Mai brush font, © The Yuji Project Authors, used under the SIL Open Font License 1.1, so they look the same on every device.
+
 ## Family link
 
 The whole site (pages, games and the scores API) is family only, through `functions/_middleware.js`. Opening

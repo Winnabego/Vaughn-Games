@@ -102,4 +102,4 @@ printf 'vaughn-games:%s' 'your-new-code' | sha256sum
 `mahjong/guide.pdf` is a ready-made print of the guide. The "Print or Save PDF" button hands it to the phone's share
 sheet, because iPhone home-screen apps can't print a page themselves. After changing the guide, make it again: serve
 the repo (`python3 -m http.server 8790`) and save `http://localhost:8790/mahjong/` as a Letter-size PDF with
-backgrounds, for example with Playwright's `page.pdf({ path: 'mahjong/guide.pdf', format: 'Letter', printBackground: true })`.
+backgrounds, for example with Playwright's `page.pdf({ path: 'mahjong/guide.pdf', format: 'Letter', printBackground: true })`. Fire a `beforeprint` event on the page first, so the Setup board shows the finished deal, as it does when someone prints from the browser.

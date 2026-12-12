@@ -14,6 +14,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
 | `minefield/` | Minefield: clear the board without digging up a mine; family best times per size |
 | `yacht/` | Yacht, the five-dice game, with a First-roll doubles mode; family top 10 for each mode |
+| `mahjong/` | Riichi Mahjong guide: table setup, calls, riichi, yaku, a fu and score calculator, 3-player rules and a glossary |
 | `icons/`, `manifest.webmanifest` | The Vaughn Games icon and the settings for "Add to Home Screen" |
 | `_headers` | Extra security and caching headers (Cloudflare Pages reads this file) |
 | `404.html` | The page shown for a wrong link |
@@ -66,3 +67,14 @@ scores.
 To try it on your computer: `npx wrangler pages dev . --kv SCORES` in this folder, then open http://localhost:8788.
 To wipe a game's list, delete its key in that KV namespace: `top:snake`, `top:squeak-attack`, `top:minefield-easy`
 (or `-medium`, `-hard`), `top:yacht` or `top:yacht-doubles`.
+
+## Mahjong guide styles
+
+`mahjong/guide.css` is Tailwind 3.4, built from the classes used in `mahjong/index.html` (the page used to load
+Tailwind from its CDN on every visit). After adding or changing Tailwind classes in that page, rebuild it:
+
+```
+npx tailwindcss@3.4.17 --content mahjong/index.html -i mahjong/tailwind.in.css -o mahjong/guide.css --minify
+```
+
+Dark mode for the guide is in the page's own `<style>` block, which remaps the light Tailwind colours.

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="felt" cx="0.5" cy="0.35" r="0.85"><stop offset="0" stop-color="#16815c"/><stop offset="1" stop-color="#073a29"/></radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ece8dc"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#felt)"/>
+  <!-- back tile: three bamboo sticks -->
+  <g transform="rotate(-14 190 250)">
+    <rect x="88" y="118" width="196" height="266" rx="30" fill="#0b5a3f"/>
+    <rect x="88" y="104" width="196" height="258" rx="30" fill="url(#face)"/>
+    <g fill="#14905f"><rect x="122" y="150" width="30" height="170" rx="15"/><rect x="171" y="150" width="30" height="170" rx="15"/><rect x="220" y="150" width="30" height="170" rx="15"/></g>
+    <g stroke="#ffffff" stroke-width="7"><path d="M122 235h30M171 235h30M220 235h30"/></g>
+  </g>
+  <!-- front tile: five circles -->
+  <g transform="rotate(9 330 300)">
+    <rect x="228" y="168" width="204" height="276" rx="30" fill="#0b5a3f"/>
+    <rect x="228" y="152" width="204" height="268" rx="30" fill="url(#face)"/>
+    <g fill="none" stroke-width="13">
+      <circle cx="284" cy="212" r="30" stroke="#1d4ed8"/><circle cx="376" cy="212" r="30" stroke="#1d4ed8"/>
+      <circle cx="330" cy="286" r="30" stroke="#c2352a"/>
+      <circle cx="284" cy="360" r="30" stroke="#1d4ed8"/><circle cx="376" cy="360" r="30" stroke="#1d4ed8"/>
+    </g>
+    <g fill="#c2352a"><circle cx="330" cy="286" r="9"/></g>
+    <g fill="#1d4ed8"><circle cx="284" cy="212" r="9"/><circle cx="376" cy="212" r="9"/><circle cx="284" cy="360" r="9"/><circle cx="376" cy="360" r="9"/></g>
+  </g>
+</svg>

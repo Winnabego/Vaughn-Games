@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Riichi Mahjong Guide</title>
+<meta name="description" content="Riichi Mahjong at the table: setup, calls, riichi, yaku, scoring and a fu calculator.">
+<meta name="theme-color" content="#0E6B4D">
+<link rel="manifest" href="/mahjong/manifest.webmanifest">
+<link rel="icon" href="/mahjong/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/mahjong/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mahjong Guide">
+<!-- guide.css is Tailwind, built from this page. After changing classes here, rebuild it (see README, "Mahjong guide styles"). -->
+<link rel="stylesheet" href="/mahjong/guide.css">
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #F8FAFC;
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --mute: #475569;
+    --jade: #0E6B4D;
+    --jade-dark: #084C36;
+    --jade-soft: #ECFDF5;
+    --vermilion: #B83A2D;
+    --vermilion-soft: #FEF2F2;
+    --hair: #E2E8F0;
+    --def-rest: #F8FAFC;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    margin: 0;
+  }
+  button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+
+  .serif {
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  /* Mahjong Tile Styling */
+  .tile {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 48px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    border: 1px solid #CBD5E1;
+    border-bottom: 5px solid #0E6B4D;
+    border-radius: 6px;
+    box-shadow: 0 3px 0 #084C36, 0 5px 10px rgba(15, 23, 42, 0.14), inset 0 1px 0 #FFFFFF;
+    font-weight: 700;
+    font-size: 13.5px;
+    line-height: 1.05;
+    user-select: none;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, opacity 0.25s ease;
+  }
+  .tile:hover {
+    transform: translateY(-2px);
+  }
+  .tile.sideways:hover {
+    transform: rotate(-90deg) translateY(-2px);
+  }
+
+  .tile.sideways {
+    transform: rotate(-90deg);
+    margin: 0 7px;
+  }
+
+  .tile.face-down {
+    background: linear-gradient(135deg, #0E6B4D 0%, #084C36 100%);
+    border-color: #064E3B;
+    border-bottom-color: #E2E8F0;
+    color: transparent;
+  }
+
+  .tile.man { color: #B83A2D; }
+  .tile.pin { color: #1D4ED8; }
+  .tile.sou { color: #0E6B4D; }
+  .tile.honor { color: #0F172A; }
+  .tile.red-five {
+    background: #FEF2F2;
+    color: #DC2626;
+    border-color: #FCA5A5;
+  }
+
+  /* Animations */
+  @keyframes diceTumble {
+    0% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-18deg) scale(1.12) translateY(-4px); }
+    50% { transform: rotate(16deg) scale(1.08) translateY(2px); }
+    75% { transform: rotate(-10deg) scale(1.04); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .dice-rolling {
+    animation: diceTumble 0.45s ease-in-out;
+  }
+
+  @keyframes slideInTile {
+    0% { opacity: 0; transform: translateY(-14px) scale(0.9); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes slideInSideways {
+    0% { opacity: 0; transform: translateY(-14px) rotate(-90deg) scale(0.9); }
+    100% { opacity: 1; transform: translateY(0) rotate(-90deg) scale(1); }
+  }
+
+  .tile-enter {
+    animation: slideInTile 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .tile.sideways.tile-enter {
+    animation: slideInSideways 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(14, 107, 77, 0.35); }
+    50% { box-shadow: 0 0 0 8px rgba(14, 107, 77, 0); }
+  }
+
+  .pulse-jade {
+    animation: pulseGlow 1.5s infinite;
+  }
+
+  /* 3D Wall Stack Grid & Flying Tiles */
+  .table-perspective {
+    perspective: 1200px;
+  }
+
+  .table-surface {
+    background: radial-gradient(circle at center, #115E44 0%, #083425 100%);
+    box-shadow:
+      inset 0 6px 24px rgba(0, 0, 0, 0.45),
+      0 14px 0 #3B2313,
+      0 20px 30px rgba(15, 23, 42, 0.28);
+    border: 7px solid #5C3A21;
+    position: relative;
+    overflow: hidden;
+    transform: rotateX(11deg);
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    margin-bottom: 24px;
+  }
+
+  .wall-stack {
+    width: 13px;
+    height: 21px;
+    border-radius: 3px;
+    border: 1px solid #064E3B;
+    border-bottom: 6px solid #CBD5E1;
+    background: linear-gradient(180deg, #10B981 0%, #059669 58%, #FFFFFF 59%, #E2E8F0 100%);
+    box-shadow: 2px 4px 0 rgba(0, 0, 0, 0.35), 2px 6px 8px rgba(0, 0, 0, 0.35);
+    transition: all 0.4s ease;
+  }
+
+  .wall-stack.horiz {
+    width: 21px;
+    height: 13px;
+    border-bottom: 5px solid #CBD5E1;
+    box-shadow: 2px 4px 0 rgba(0, 0, 0, 0.35), 2px 5px 6px rgba(0, 0, 0, 0.32);
+  }
+
+  .wall-stack.live {
+    background: linear-gradient(180deg, #15803D 0%, #166534 54%, #FFFFFF 55%, #E2E8F0 100%);
+    border-color: #052E16;
+  }
+
+  .wall-stack.kan-dora {
+    background: linear-gradient(180deg, #0284C7 0%, #0369A1 54%, #E0F2FE 55%, #BAE6FD 100%);
+    border-color: #075985;
+    border-bottom: 6px solid #7DD3FC;
+    box-shadow: 0 0 0 1.5px #38BDF8, 2px 4px 0 rgba(0, 0, 0, 0.38);
+  }
+
+  .wall-stack.kan-dora.horiz {
+    border-bottom: 5px solid #7DD3FC;
+  }
+
+  .wall-stack.dora {
+    background: linear-gradient(180deg, #FFFFFF 0%, #FEE2E2 62%, #166534 63%, #052E16 100%);
+    border-color: #991B1B;
+    border-bottom: 6px solid #166534;
+    box-shadow: 0 0 0 2px #F87171, 2px 6px 10px rgba(0, 0, 0, 0.5);
+    transform: translateY(-3px) scale(1.18);
+  }
+
+  .wall-stack.rinshan {
+    background: linear-gradient(180deg, #D97706 0%, #B45309 54%, #FEF3C7 55%, #FDE68A 100%);
+    border-color: #78350F;
+    border-bottom: 6px solid #FCD34D;
+  }
+
+  .wall-stack.dealt {
+    opacity: 0.12;
+    transform: scale(0.82);
+    box-shadow: none;
+  }
+
+  .mini-hand-tile {
+    width: 9px;
+    height: 14px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 72%, #0E6B4D 73%, #064E3B 100%);
+    border: 1px solid #CBD5E1;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.35);
+    animation: slideInTile 0.25s ease-out;
+  }
+
+  .mini-hand-tile.side {
+    width: 14px;
+    height: 9px;
+  }
+
+  .flying-packet {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.68s ease;
+    filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+  }
+
+  .flying-tile-3d {
+    width: 14px;
+    height: 20px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #166534 0%, #0E6B4D 52%, #FFFFFF 53%, #E2E8F0 100%);
+    border: 1px solid #064E3B;
+    box-shadow: 1px 2px 0 #CBD5E1;
+  }
+
+  /* Term Definition Links */
+  a.term-link {
+    color: var(--jade-dark);
+    text-decoration: none;
+    border-bottom: 1.5px dotted var(--jade);
+    font-weight: 600;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  a.term-link:hover {
+    background-color: var(--jade-soft);
+    color: var(--jade);
+  }
+  @keyframes defPulse {
+    0% { background-color: #FEF3C7; border-color: #D97706; }
+    100% { background-color: var(--def-rest); border-color: var(--hair); }
+  }
+  .def-highlight {
+    animation: defPulse 2.2s ease-out;
+  }
+  @media print {
+    a.term-link { border-bottom: none; color: inherit; }
+  }
+
+  /* Tab panels */
+  .tab-panel {
+    display: none;
+  }
+  /* Only one panel shows at a time, so none needs the gap Tailwind's space-y puts between siblings */
+  main > .tab-panel { margin-top: 0 !important; }
+  main > #section-pager { margin-top: 2rem !important; }
+  .tab-panel.active {
+    display: block;
+    animation: slideInTile 0.25s ease-out;
+  }
+
+  @media (max-width: 640px) {
+    .wall-stack { width: 9px; height: 15px; border-bottom-width: 4px; }
+    .wall-stack.horiz { width: 15px; height: 9px; border-bottom-width: 3px; }
+    .table-surface { transform: rotateX(6deg); border-width: 4px; padding: 10px; }
+  }
+
+  /* Print styles: expand all sections cleanly */
+  @media print {
+    @page { size: letter; margin: 0.45in 0.5in; }
+    body { background: #FFFFFF !important; color: #000000 !important; }
+    .no-print { display: none !important; }
+    .tab-panel { display: block !important; page-break-inside: avoid; margin-bottom: 24px; }
+    .print-section-break { page-break-before: auto; border-top: 2px solid #CBD5E1; padding-top: 16px; }
+  }
+
+  /* Dark mode: follows the phone's setting, like the rest of Vaughn Games.
+     The page is written with light Tailwind colours; these remap them. Tiles and the felt table stay as they are. */
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      --paper: #11141B; --card: #1D222E; --ink: #E8EBF2; --mute: #A3ABBD; --hair: #2B3242;
+      --jade: #4CC47E; --jade-dark: #7EDBA5; --jade-soft: rgba(76, 196, 126, 0.15); --def-rest: #191D27;
+    }
+    .bg-white { background-color: #1D222E; }
+    .bg-slate-50, .bg-slate-50\/70 { background-color: #191D27; }
+    .bg-slate-100 { background-color: #262C3A; }
+    .bg-slate-200 { background-color: #2E3546; }
+    .hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-200:hover { background-color: #2E3546; }
+    .bg-emerald-50, .bg-emerald-50\/40, .bg-emerald-50\/60 { background-color: rgba(16, 120, 80, 0.16); }
+    .bg-emerald-100 { background-color: rgba(16, 140, 90, 0.28); }
+    .hover\:bg-emerald-100:hover { background-color: rgba(16, 140, 90, 0.35); }
+    .bg-amber-50, .bg-amber-50\/70 { background-color: rgba(217, 119, 6, 0.13); }
+    .bg-amber-100 { background-color: rgba(217, 119, 6, 0.25); }
+    .bg-amber-100\/80 { background-color: rgba(217, 119, 6, 0.3); }
+    .bg-red-50, .bg-red-50\/40 { background-color: rgba(220, 38, 38, 0.12); }
+    .bg-red-100 { background-color: rgba(220, 38, 38, 0.25); }
+    .text-slate-900, .text-slate-800 { color: #E8EBF2; }
+    .text-slate-700 { color: #CDD3DF; }
+    .text-slate-600, .text-slate-500 { color: #A3ABBD; }
+    .text-slate-400 { color: #6E778A; }
+    .text-emerald-950, .text-emerald-900, .text-emerald-800 { color: #7EDBA5; }
+    .text-amber-950, .text-amber-900 { color: #F6C978; }
+    .text-red-950, .text-red-900, .text-red-800 { color: #FCA5A5; }
+    .text-red-700 { color: #F87171; }
+    .border-slate-100, .border-slate-200 { border-color: #2B3242; }
+    .border-slate-300, .border-slate-800 { border-color: #3A4256; }
+    .border-emerald-200, .border-emerald-200\/80, .border-emerald-300 { border-color: rgba(76, 196, 126, 0.35); }
+    .border-amber-200, .border-amber-300 { border-color: rgba(245, 158, 11, 0.35); }
+    .border-red-200 { border-color: rgba(248, 113, 113, 0.35); }
+    .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #2B3242; }
+    .bg-emerald-800 { background-color: #0E6B4D; }
+    .text-white { color: #FFFFFF; }
+    /* The dice faces are white squares with dark pips */
+    #die-1, #die-2 { background: #F8FAFC; color: #0F172A; border-color: #0F172A; }
+    .tile.honor { color: #0F172A; }
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+  <!-- TOP HEADER & NAVIGATION -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg px-2 py-1.5 transition" aria-label="Back to Vaughn Games">&larr; Games</a>
+        <div class="w-9 h-9 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-bold serif text-lg shadow-sm" aria-hidden="true">發</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Riichi Mahjong Guide</h1>
+          <p class="text-xs text-slate-500">Table rules, animations &amp; scoring lab</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-print" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+          Print Full Guide
+        </button>
+      </div>
+    </div>
+
+    <!-- Section Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 sm:px-6 flex overflow-x-auto gap-1 pb-2" aria-label="Rulebook sections">
+      <button type="button" data-tab="setup" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-800 text-white transition">1. Setup</button>
+      <button type="button" data-tab="calls" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">2. Calls &amp; Kan</button>
+      <button type="button" data-tab="riichi" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">3. Riichi</button>
+      <button type="button" data-tab="yaku" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">4. Yaku</button>
+      <button type="button" data-tab="scoring" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">5. Fu &amp; Score</button>
+      <button type="button" data-tab="draws" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">6. Draws</button>
+      <button type="button" data-tab="penalties" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">7. Penalties</button>
+      <button type="button" data-tab="sanma" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">8. 3-Player (Sanma)</button>
+      <button type="button" data-tab="glossary" class="tab-btn px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition">9. Glossary</button>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+
+    <!-- ==================== SECTION 1: SETUP & DEAL ==================== -->
+    <section id="tab-setup" class="tab-panel active space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">1. Wall Building, Breaking &amp; Dealing Simulator</h2>
+            <p class="text-sm text-slate-600 mt-1">Roll two dice to animate which wall breaks, how the 7-stack Dead Wall forms, where the <a href="#def-dora" class="term-link" data-def="def-dora">Dora</a> indicator flips, and how tiles are dealt.</p>
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 border-l-4 border-l-emerald-700 text-xs text-slate-700 leading-relaxed max-w-3xl">
+              <strong>What to expect:</strong> All 136 tiles form <strong>4 walls of 17 two-high stacks</strong>. East rolls 2d6 and counts <strong>counter-clockwise from East = 1</strong> to pick the wall, then counts stacks from that wall's <strong>right edge</strong> to make the break. The <strong>7 stacks to the right</strong> become the <a href="#def-wanpai" class="term-link" data-def="def-wanpai">Dead Wall</a> (with Stack 3 flipped as the Dora indicator), while players draw <strong>clockwise</strong> from the Live Wall (4 each &times; 3 rounds + <a href="#def-chon-chon" class="term-link" data-def="def-chon-chon">chon-chon</a> for 53 dealt tiles, leaving 69). Use the buttons to confirm how any roll maps to the break and deal.
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btn-roll-dice" type="button" class="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold shadow-sm transition">
+              Roll 2d6 &amp; Break Wall
+            </button>
+            <button id="btn-animate-deal" type="button" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm transition">
+              Animate Deal (53 tiles)
+            </button>
+            <button id="btn-reset-wall" type="button" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Dice & Live Readout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-start">
+          <div class="lg:col-span-5 space-y-4">
+            <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div class="flex gap-2">
+                <div id="die-1" class="w-12 h-12 rounded-lg bg-white border-2 border-slate-800 flex items-center justify-center text-xl font-bold mono shadow-sm">3</div>
+                <div id="die-2" class="w-12 h-12 rounded-lg bg-white border-2 border-slate-800 flex items-center justify-center text-xl font-bold mono shadow-sm">4</div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dice Sum &amp; Target Wall</div>
+                <div id="wall-readout" class="text-base font-bold text-slate-900">Roll = 7 &rarr; West Wall (stack 7 from right)</div>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2 no-print">
+              <label for="manual-roll" class="flex justify-between text-xs font-semibold text-slate-700">
+                <span>Or test any dice total (2–12):</span>
+                <span id="manual-roll-val" class="mono text-emerald-800">7</span>
+              </label>
+              <input id="manual-roll" type="range" min="2" max="12" value="7" class="w-full accent-emerald-800 cursor-pointer">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+                <div class="font-bold text-emerald-900">Live Wall</div>
+                <div id="count-live" class="mono text-lg font-bold text-emerald-800">122 tiles</div>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-100 border border-slate-200">
+                <div class="font-bold text-slate-900">Dead Wall (<a href="#def-wanpai" class="term-link" data-def="def-wanpai">Wanpai</a>)</div>
+                <div class="mono text-lg font-bold text-slate-800">14 tiles (7 stacks)</div>
+              </div>
+            </div>
+
+            <div id="deal-status" class="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg p-3 min-h-[56px]">
+              <strong>Ready:</strong> 4 walls of 17 two-high stacks (136 tiles total). Click <em>Roll 2d6</em> or <em>Animate Deal</em> to watch the sequence.
+            </div>
+          </div>
+
+          <!-- Interactive 3D 4-Wall Table Visualizer -->
+          <div class="lg:col-span-7 flex flex-col items-center table-perspective">
+            <div id="mahjong-table-felt" class="table-surface w-full rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-between text-white">
+              <div id="deal-flight-layer" class="absolute inset-0 pointer-events-none z-30"></div>
+
+              <!-- West Hand Rack & Wall -->
+              <div class="flex flex-col items-center gap-1.5 mb-2">
+                <div class="flex items-center gap-2">
+                  <span id="lbl-wall-West" class="text-[11px] font-bold tracking-wide text-emerald-100 transition-colors">West (<a href="#def-toimen" class="term-link" style="color:#A7F3D0;border-bottom-color:#A7F3D0" data-def="def-toimen">Toimen</a>) &middot; 3, 7, 11</span>
+                  <span id="hand-w" class="mono text-[11px] px-1.5 py-0.5 rounded bg-black/30 text-emerald-200">W: 0</span>
+                </div>
+                <div id="rack-west" class="flex gap-0.5 min-h-[16px] items-center justify-center"></div>
+                <div id="wall-west" class="flex gap-1 mt-1" aria-label="West wall"></div>
+              </div>
+
+              <!-- Middle Row: North + Center + South -->
+              <div class="flex items-center justify-between w-full gap-2 sm:gap-3 my-1">
+                <!-- North -->
+                <div class="flex items-center gap-1.5">
+                  <div class="flex flex-col items-center gap-1">
+                    <span id="lbl-wall-North" class="text-[10px] font-bold text-emerald-100 transition-colors text-center">North<br>4, 8, 12</span>
+                    <span id="hand-n" class="mono text-[10px] px-1 py-0.5 rounded bg-black/30 text-emerald-200">N: 0</span>
+                    <div id="rack-north" class="flex flex-col gap-0.5 min-w-[16px] items-center"></div>
+                  </div>
+                  <div id="wall-north" class="flex flex-col gap-1" aria-label="North wall"></div>
+                </div>
+
+                <!-- Center Table Felt Info -->
+                <div class="flex-1 bg-black/25 backdrop-blur-sm border border-white/15 rounded-xl p-3 text-center space-y-1.5 min-h-[135px] flex flex-col justify-center">
+                  <div class="text-xs font-bold text-amber-300">Turns: Counter-Clockwise &circlearrowleft;</div>
+                  <div class="text-[11px] text-emerald-100">Draws: Clockwise &circlearrowright;</div>
+                  <div id="center-action-badge" class="text-[11px] mono text-white/90 pt-1 border-t border-white/15">Ready to break &amp; deal</div>
+                </div>
+
+                <!-- South -->
+                <div class="flex items-center gap-1.5">
+                  <div id="wall-south" class="flex flex-col gap-1" aria-label="South wall"></div>
+                  <div class="flex flex-col items-center gap-1">
+                    <span id="lbl-wall-South" class="text-[10px] font-bold text-emerald-100 transition-colors text-center">South<br>2, 6, 10</span>
+                    <span id="hand-s" class="mono text-[10px] px-1 py-0.5 rounded bg-black/30 text-emerald-200">S: 0</span>
+                    <div id="rack-south" class="flex flex-col gap-0.5 min-w-[16px] items-center"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- East Wall & Hand Rack -->
+              <div class="flex flex-col items-center gap-1.5 mt-2">
+                <div id="wall-east" class="flex gap-1 mb-1" aria-label="East wall"></div>
+                <div id="rack-east" class="flex gap-0.5 min-h-[16px] items-center justify-center"></div>
+                <div class="flex items-center gap-2">
+                  <span id="lbl-wall-East" class="text-xs font-bold text-emerald-100 transition-colors">East (Dealer / <a href="#def-oya" class="term-link" style="color:#FDE68A;border-bottom-color:#FDE68A" data-def="def-oya">Oya</a>) &middot; 5, 9</span>
+                  <span id="hand-e" class="mono text-[11px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold">E: 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap justify-center gap-4 mt-6 relative z-10 text-xs text-slate-600">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-700 border border-emerald-950 inline-block"></span> Live Wall</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500 border border-amber-900 inline-block"></span> <a href="#def-rinshan" class="term-link" data-def="def-rinshan">Rinshan</a> (Stacks 1–2)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-600 border border-red-900 inline-block"></span> Dora Indicator (Stack 3)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-sky-500 border border-sky-900 inline-block"></span> <a href="#def-kan" class="term-link" data-def="def-kan">Kan</a> Dora (Stacks 4–7)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 136-Tile Set Breakdown -->
+        <div class="mt-6 p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-slate-800 space-y-2">
+          <div class="font-bold text-amber-950 text-sm">What's in a Riichi Set (136 Tiles Total — No Flowers, Seasons, or Jokers)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div><strong>3 Numbered Suits (108):</strong> 1–9 of <em>Manzu</em> (Characters), <em>Pinzu</em> (Circles), and <em>Souzu</em> (Bamboo), 4 copies each.</div>
+            <div><strong>7 Honors (28):</strong> 4 Winds (East, South, West, North) + 3 Dragons (White, Green, Red), 4 copies each.</div>
+            <div><strong>Optional Red Fives (Aka Dora):</strong> One red 5m, 5p, and 5s replacing a normal 5; each counts as <strong>+1 Dora</strong>. Remove any Flower/Season tiles before playing.</div>
+          </div>
+        </div>
+
+        <!-- Physical Equipment Checklist -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 pt-5 border-t border-slate-100 text-sm text-slate-700">
+          <div>
+            <h3 class="font-bold text-slate-900 mb-1">Starting Sticks (25,000 pts)</h3>
+            <p>Each player gets <strong>1&times;10,000</strong>, <strong>2&times;5,000</strong>, <strong>4&times;1,000</strong>, <strong>1&times;500</strong>, and <strong>5&times;100</strong>. Keep extra 100-point sticks beside East as <em><a href="#def-honba" class="term-link" data-def="def-honba">honba</a></em> counters.</p>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 mb-1">The Chon-chon Finish</h3>
+            <p>After 3 rounds of 4 tiles (12 each), East takes the <strong>1st top tile</strong>, skips 1 stack, and takes the <strong>3rd top tile</strong>. S, W, and N then take 1 tile each in order.</p>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 mb-1">Dora &amp; Ura Dora Converter</h3>
+            <p class="mb-2">The actual <strong>Dora</strong> is the <strong>next tile</strong> after the face-up indicator (and <strong>Ura Dora</strong> is the tile underneath it, revealed only if you win with <em>Riichi</em>).</p>
+            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 no-print">
+              <select id="dora-ind-sel" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="1p">Indicator: 1p</option>
+                <option value="5p">Indicator: 5p</option>
+                <option value="9p">Indicator: 9p (Wraps!)</option>
+                <option value="E">Indicator: East Wind</option>
+                <option value="N">Indicator: North Wind (Wraps!)</option>
+                <option value="Wh">Indicator: White Dragon</option>
+                <option value="Rd">Indicator: Red Dragon (Wraps!)</option>
+              </select>
+              <span class="text-xs font-bold text-emerald-800" id="dora-ind-out">&rarr; Dora is <strong>2p</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- House rules to agree on -->
+        <div class="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
+          <div class="font-bold text-slate-900 text-sm">House Rules to Agree on Before You Start</div>
+          <p>This guide follows common Japanese rules, but these points differ from table to table. Settle them before the first deal:</p>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Red fives:</strong> playing with them or not (most online games use them).</li>
+            <li><strong>Open tanyao (kuitan):</strong> whether All Simples still counts after you call. This guide assumes yes.</li>
+            <li><strong>Double-wind pair:</strong> a pair of a wind that is both your seat and the round wind is worth <strong>4 fu</strong> here; some tables count 2.</li>
+            <li><strong>Kan dora timing:</strong> for an open or added kan, flipping the new indicator after the discard (as here) or straight away.</li>
+            <li><strong>Several players calling Ron on one tile:</strong> whether two or three can win together, or the closest player wins alone. Many rules end the hand as a draw when three call.</li>
+            <li><strong>Pao for Four Quads, and Kita in 3-player:</strong> both vary between rule sets.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: CALLS & KAN ==================== -->
+    <section id="tab-calls" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">2. Interactive Call &amp; Kan Animator</h2>
+        <p class="text-sm text-slate-600 mt-1">Select a call type and discarder seat to see exact physical tile orientation, closed/open hand status, and <a href="#def-kan" class="term-link" data-def="def-kan">Kan</a> <a href="#def-dora" class="term-link" data-def="def-dora">dora</a> flip timing.</p>
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 border-l-4 border-l-emerald-700 text-xs text-slate-700 leading-relaxed">
+          <strong>How calls work at the table:</strong> Call priority is <strong><a href="#def-ron" class="term-link" data-def="def-ron">Ron</a> &gt; <a href="#def-pon" class="term-link" data-def="def-pon">Pon</a> / Kan &gt; <a href="#def-chii" class="term-link" data-def="def-chii">Chii</a></strong>. Always announce <strong>"Chii"</strong>, <strong>"Pon"</strong>, or simply <strong>"Kan"</strong> before touching the discard. <em>Chii</em> is only allowed from your left player (<a href="#def-kamicha" class="term-link" data-def="def-kamicha">Kamicha</a>), so its called tile always sits sideways on the left. For <em>Pon</em> and open/added <em>Kan</em>, rotate the called tile sideways on the <strong>left, center, or right</strong> to record whether it came from Left, Across (<a href="#def-toimen" class="term-link" data-def="def-toimen">Toimen</a>), or Right (<a href="#def-shimocha" class="term-link" data-def="def-shimocha">Shimocha</a>). Only <a href="#def-ankan" class="term-link" data-def="def-ankan">Ankan</a> keeps your hand closed and flips the new <em>kan dora</em> before drawing. Test each combination below to confirm placement.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+          <div class="lg:col-span-5 space-y-4 no-print">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">1. Choose Call Type</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <button type="button" data-call="chii" class="call-btn px-3 py-2 rounded-lg text-xs font-bold border-2 border-emerald-700 bg-emerald-50 text-emerald-900">Chii (Sequence)</button>
+                <button type="button" data-call="pon" class="call-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">Pon (Triplet)</button>
+                <button type="button" data-call="daiminkan" class="call-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">Daiminkan</button>
+                <button type="button" data-call="ankan" class="call-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">Ankan (Closed)</button>
+                <button type="button" data-call="shouminkan" class="call-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">Shouminkan</button>
+              </div>
+            </div>
+
+            <div id="seat-picker-wrap">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">2. Who Discarded the Tile?</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-seat="left" class="seat-btn px-3 py-2 rounded-lg text-xs font-bold border-2 border-emerald-700 bg-emerald-50 text-emerald-900">Left (Kamicha)</button>
+                <button type="button" data-seat="across" class="seat-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">Across (Toimen)</button>
+                <button type="button" data-seat="right" class="seat-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">Right (Shimocha)</button>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-950 space-y-1">
+              <div class="font-bold">Warning for Non-Riichi Players: Calling Opens Your Hand!</div>
+              <div>Unlike Hong Kong or casual mahjong, calling <em>Chii</em>, <em>Pon</em>, or <em>Daiminkan</em> locks you out of <em>Riichi</em>, <em>Pinfu</em>, and <em>Menzen Tsumo</em>. Never steal a tile unless you already know what <a href="#def-yaku" class="term-link" data-def="def-yaku">Yaku</a> your open hand will have!</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+              <div class="font-bold">Call Priority Order</div>
+              <div><strong><a href="#def-ron" class="term-link" data-def="def-ron">Ron</a> &gt; <a href="#def-pon" class="term-link" data-def="def-pon">Pon</a> / <a href="#def-daiminkan" class="term-link" data-def="def-daiminkan">Daiminkan</a> &gt; <a href="#def-chii" class="term-link" data-def="def-chii">Chii</a></strong></div>
+              <div>Always announce the call before touching the tile (say <strong>"Chii"</strong>, <strong>"Pon"</strong>, or simply <strong>"Kan"</strong> for any of the three Kan types), reveal your matching tiles, and place the meld at your bottom-right.</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-slate-50 rounded-xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between">
+                <span id="call-title" class="text-base font-bold text-slate-900"><a href="#def-chii" class="term-link" data-def="def-chii">Chii</a> (Open Sequence)</span>
+                <span id="call-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-800">Opens Hand</span>
+              </div>
+              <div id="call-stage" class="mt-6 min-h-[92px] flex items-center justify-center gap-1.5 bg-white rounded-xl border border-slate-200 p-4"></div>
+            </div>
+            <div id="call-explanation" class="text-sm text-slate-700 bg-white rounded-lg border border-slate-200 p-4 space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Kuikae Interactive Checker -->
+        <div class="mt-6 pt-5 border-t border-slate-100">
+          <h3 class="text-base font-bold text-slate-900"><a href="#def-kuikae" class="term-link" data-def="def-kuikae">Kuikae</a> (Swap-Calling) Rule</h3>
+          <p class="text-sm text-slate-600 mt-1 mb-3">After calling <em><a href="#def-chii" class="term-link" data-def="def-chii">chii</a></em> or <em><a href="#def-pon" class="term-link" data-def="def-pon">pon</a></em>, you cannot discard the same tile you just called, or (for a chii) the tile at the other end that would have made the same shape. You hold <strong>2m 3m 5m</strong> and call a <strong>4m</strong>. Tap a tile to check if you may discard it next:</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" data-kuikae="4m" class="kuikae-btn tile man">4<span class="text-[10px]">m</span></button>
+            <button type="button" data-kuikae="1m" class="kuikae-btn tile man">1<span class="text-[10px]">m</span></button>
+            <button type="button" data-kuikae="7p" class="kuikae-btn tile pin">7<span class="text-[10px]">p</span></button>
+            <div id="kuikae-result" class="text-sm font-semibold text-slate-700 ml-2">Tap any tile to check if discarding it after calling 4m is legal.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: RIICHI & FURITEN ==================== -->
+    <section id="tab-riichi" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">3. Riichi Declaration &amp; Furiten Simulator</h2>
+        <p class="text-sm text-slate-600 mt-1">Test the physical steps of declaring <a href="#def-riichi" class="term-link" data-def="def-riichi">Riichi</a> and see how the three <a href="#def-furiten" class="term-link" data-def="def-furiten">Furiten</a> rules affect <a href="#def-ron" class="term-link" data-def="def-ron">Ron</a> vs. <a href="#def-tsumo" class="term-link" data-def="def-tsumo">Tsumo</a>.</p>
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 border-l-4 border-l-emerald-700 text-xs text-slate-700 leading-relaxed">
+          <strong>What to expect:</strong> To declare <em>Riichi</em>, you must be <strong>closed</strong>, in <a href="#def-tenpai" class="term-link" data-def="def-tenpai">tenpai</a>, have at least <strong>1,000 points</strong>, and have at least <strong>4 tiles left</strong> in the Live Wall. Say <em>"Riichi"</em>, turn your discard <strong>90&deg; sideways</strong>, and place your 1,000-point stick in the center only after no one calls <em>Ron</em> on that discard. Separately, <strong>Furiten</strong> blocks <em>Ron</em> on <em>all</em> of your waits (even ones not in your pond) while still allowing <em>Tsumo</em>. Use the simulator and checkboxes below to confirm both rules.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5">
+          <!-- Riichi Animator -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900">Riichi Sequence Animator</h3>
+              <button id="btn-trigger-riichi" type="button" class="px-3.5 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-bold shadow-sm transition no-print">
+                Declare Riichi!
+              </button>
+            </div>
+            <div class="text-xs text-slate-600 space-y-1">
+              <div><strong>4 Requirements:</strong> (1) Closed hand, (2) <a href="#def-tenpai" class="term-link" data-def="def-tenpai">Tenpai</a>, (3) &ge;1,000 pts, (4) &ge;4 tiles left in Live Wall.</div>
+              <div><strong>Post-Riichi Lock:</strong> Once declared, your hand is locked—you must discard every draw unless you win (<em>Tsumo</em>) or declare an <em>Ankan</em> that does not change your waits.</div>
+            </div>
+            <!-- Pond + Stick Visual -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+              <div class="text-xs font-semibold text-slate-500">Your Discard Pond (<a href="#def-kawa" class="term-link" data-def="def-kawa">Kawa</a>)</div>
+              <div id="riichi-pond" class="flex items-center gap-1.5 min-h-[54px]">
+                <div class="tile honor">E</div>
+                <div class="tile sou">9<span class="text-[10px]">s</span></div>
+                <div class="tile pin">1<span class="text-[10px]">p</span></div>
+                <div id="riichi-discard-tile" class="tile man">6<span class="text-[10px]">m</span></div>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">Center Table Bet:</span>
+                <div id="riichi-stick" class="h-3 w-36 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center transition-all duration-500">
+                  <span id="riichi-stick-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </div>
+              </div>
+            </div>
+            <div id="riichi-step-msg" class="text-xs font-medium text-slate-700">
+              Click <strong>Declare <a href="#def-riichi" class="term-link" data-def="def-riichi">Riichi</a>!</strong> to see the sideways discard and 1,000-point stick placement.
+            </div>
+          </div>
+
+          <!-- Furiten Interactive Checker -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-5 space-y-4">
+            <h3 class="font-bold text-slate-900">Interactive Furiten Checker</h3>
+            <p class="text-xs text-slate-600">Toggle any condition below (suppose your hand waits on <strong>3p or 6p</strong>):</p>
+            <div class="space-y-2.5 text-sm">
+              <label class="flex items-center gap-2.5 cursor-pointer bg-white p-2.5 rounded-lg border border-slate-200">
+                <input id="furiten-discard" type="checkbox" class="w-4 h-4 accent-red-700">
+                <span><strong>Discard Furiten:</strong> 3p is in your own discard pond (even if called)</span>
+              </label>
+              <label class="flex items-center gap-2.5 cursor-pointer bg-white p-2.5 rounded-lg border border-slate-200">
+                <input id="furiten-temp" type="checkbox" class="w-4 h-4 accent-red-700">
+                <span><strong>Temporary Furiten:</strong> You passed on an opponent's 6p since your last turn</span>
+              </label>
+              <label class="flex items-center gap-2.5 cursor-pointer bg-white p-2.5 rounded-lg border border-slate-200">
+                <input id="furiten-riichi" type="checkbox" class="w-4 h-4 accent-red-700">
+                <span><strong>Riichi Furiten:</strong> You declared Riichi and missed a winning tile</span>
+              </label>
+            </div>
+            <div id="furiten-verdict" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-950 font-semibold">
+              Status: CLEAR — Both <a href="#def-ron" class="term-link" data-def="def-ron">Ron</a> (on 3p or 6p) and <a href="#def-tsumo" class="term-link" data-def="def-tsumo">Tsumo</a> are legal.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: YAKU EXPLORER ==================== -->
+    <section id="tab-yaku" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">4. Complete Yaku Compendium</h2>
+            <p class="text-sm text-slate-600 mt-1">Filter by Han value or Closed/Open status. Remember: <a href="#def-dora" class="term-link" data-def="def-dora">Dora</a> add han, but never count as a <a href="#def-yaku" class="term-link" data-def="def-yaku">yaku</a>.</p>
+            <p class="text-xs text-slate-600 mt-2 max-w-3xl leading-relaxed"><strong>How Yaku work:</strong> A complete 4-meld + 1-pair shape (or 7 pairs / 13 orphans) cannot win unless it contains at least <strong>1 valid Yaku</strong>. Calling <em>Chii</em>, <em>Pon</em>, or <em>Daiminkan</em> opens your hand—disqualifying <strong>Closed-only</strong> yaku (red badges) and reducing certain 2–3 han yaku by 1 han. Filter below to confirm which yaku qualify for open vs. closed hands.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <span id="yaku-count" class="text-xs font-mono text-slate-500">34 yaku</span>
+            <input id="yaku-search" type="search" placeholder="Search yaku..." class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-700">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-4 no-print">
+          <button type="button" data-yaku-filter="all" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-emerald-800 text-white">All Yaku</button>
+          <button type="button" data-yaku-filter="starter" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-950 border border-amber-300">Starter Big 4</button>
+          <button type="button" data-yaku-filter="1" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">1 Han</button>
+          <button type="button" data-yaku-filter="2" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">2 Han</button>
+          <button type="button" data-yaku-filter="3-6" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">3–6 Han</button>
+          <button type="button" data-yaku-filter="yakuman" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Yakuman</button>
+          <button type="button" data-yaku-filter="closed" class="yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Closed Only</button>
+        </div>
+
+        <div class="mt-3 text-[11px] text-slate-500 mono">Tile Key: <strong>m</strong> = Manzu (Characters) &middot; <strong>p</strong> = Pinzu (Circles) &middot; <strong>s</strong> = Souzu (Bamboo) &middot; <strong>E/S/W/N</strong> = Winds &middot; <strong>Wh/Gr/Rd</strong> = White/Green/Red Dragons</div>
+        <div id="yaku-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: FU & SCORING CALCULATOR ==================== -->
+    <section id="tab-scoring" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">5. How to Figure Out <a href="#def-fu" class="term-link" data-def="def-fu">Fu</a> &amp; Score</h2>
+            <p class="text-sm text-slate-600 mt-1">If your hand has <strong>5+ <a href="#def-han" class="term-link" data-def="def-han">han</a></strong>, skip fu completely (use <a href="#def-mangan" class="term-link" data-def="def-mangan">Mangan</a>+ limit tiers). For <strong>1–4 han</strong>, add the 5 pieces below and round up to the next 10.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 no-print">
+            <button type="button" data-preset="ex1" class="fu-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">Ex: Closed Ron + Term Triplet</button>
+            <button type="button" data-preset="ex2" class="fu-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">Ex: Open Kanchan</button>
+            <button type="button" data-preset="ex3" class="fu-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">Ex: Pinfu Tsumo</button>
+          </div>
+        </div>
+
+        <!-- Step-by-step Fu Rules Explained -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 text-xs text-slate-700">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-900">1. Base + Win Method</div>
+            <p>Start at <strong>20 fu</strong>. Add <strong>+10</strong> for a <strong>Closed Ron</strong>, or <strong>+2</strong> for <strong>Tsumo</strong> (unless <a href="#def-pinfu" class="term-link" data-def="def-pinfu">Pinfu</a> Tsumo = 20 fu flat). Open Ron adds <strong>+0</strong>.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-900">2. Melds (Triplets &amp; Quads)</div>
+            <p>Sequences = <strong>0</strong>. Simple (2–8) triplets are <strong>+2 open / +4 closed</strong>; Terminals/Honors are <strong>+4 open / +8 closed</strong> (Kans are 4&times;). <em>A triplet completed by Ron counts as open!</em></p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-900">3. Pair + Wait + Round Up</div>
+            <p>Value pair (Dragon/Seat/Round wind) = <strong>+2</strong> (double wind = +4). Single-tile wait (<a href="#def-kanchan" class="term-link" data-def="def-kanchan">Kanchan</a>, <a href="#def-penchan" class="term-link" data-def="def-penchan">Penchan</a>, <a href="#def-tanki" class="term-link" data-def="def-tanki">Tanki</a>) = <strong>+2</strong>. Round up to 10 (open 20 &rarr; <strong>30 fu</strong>).</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+          <!-- Controls -->
+          <div class="lg:col-span-7 space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-role">Winner Seat</label>
+                <select id="calc-role" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="nondealer">Non-Dealer (Ko)</option>
+                  <option value="dealer">Dealer (Oya)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-win">Win Method</label>
+                <select id="calc-win" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="ron">Ron (Discard)</option>
+                  <option value="tsumo">Tsumo (Self-Draw)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-open">Hand State</label>
+                <select id="calc-open" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="closed">Closed (Menzen)</option>
+                  <option value="open">Open (Called)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-han">Total Han</label>
+                <input id="calc-han" type="number" inputmode="numeric" min="1" max="26" value="2" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs mono">
+              </div>
+            </div>
+
+            <!-- 4 Individual Meld Pickers -->
+            <div class="pt-2 border-t border-slate-200">
+              <div class="text-xs font-bold text-slate-800 mb-1.5">Your 4 Melds (Sets)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5" for="meld-1">Meld 1</label>
+                  <select id="meld-1" class="meld-sel w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5" for="meld-2">Meld 2</label>
+                  <select id="meld-2" class="meld-sel w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5" for="meld-3">Meld 3</label>
+                  <select id="meld-3" class="meld-sel w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5" for="meld-4">Meld 4</label>
+                  <select id="meld-4" class="meld-sel w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-special">Special Shape</label>
+                <select id="calc-special" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="standard">Standard (4 Melds + Pair)</option>
+                  <option value="pinfu-tsumo">Pinfu Tsumo (Fixed 20 Fu)</option>
+                  <option value="chiitoitsu">Chiitoitsu (Fixed 25 Fu)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-pair">Pair (Jantou)</label>
+                <select id="calc-pair" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="0">Non-Value Pair (+0 fu)</option>
+                  <option value="2">Dragon / Seat / Round Wind (+2 fu)</option>
+                  <option value="4">Double Wind Pair (+4 fu)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-wait">Wait Type (Machi)</label>
+                <select id="calc-wait" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                  <option value="0">Ryanmen / Shanpon (+0 fu)</option>
+                  <option value="2">Kanchan / Penchan / Tanki (+2 fu)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-honba">Honba Counters (+300 each)</label>
+                <input id="calc-honba" type="number" inputmode="numeric" min="0" max="20" value="0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs mono">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" for="calc-riichi-sticks">Riichi Sticks (+1,000 each)</label>
+                <input id="calc-riichi-sticks" type="number" inputmode="numeric" min="0" max="10" value="0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs mono">
+              </div>
+            </div>
+          </div>
+
+          <!-- Animated Result Panel -->
+          <div class="lg:col-span-5 flex flex-col justify-between bg-emerald-950 text-white rounded-xl p-6 shadow-md">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between border-b border-emerald-800 pb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Calculated Hand Value</span>
+                <span id="res-tier" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-800 text-emerald-100">2 Han 40 Fu</span>
+              </div>
+
+              <div class="py-2">
+                <div id="res-payout" class="text-3xl sm:text-4xl font-bold mono tracking-tight">2,600 pts</div>
+                <div id="res-sub" class="text-sm text-emerald-200 mt-1">Paid by discarder</div>
+              </div>
+
+              <div class="bg-emerald-900/60 rounded-lg p-4 space-y-1.5 text-xs mono text-emerald-100">
+                <div class="font-sans font-bold text-emerald-300 mb-1">Step-by-Step Fu Math</div>
+                <div id="res-fu-steps"></div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-emerald-800 text-xs text-emerald-200 space-y-1">
+              <div><strong>Wait Cheat Sheet:</strong></div>
+              <div><strong>+0 fu:</strong> <em>Ryanmen</em> (4-5 waiting on 3/6) &middot; <em>Shanpon</em> (two pairs)</div>
+              <div><strong>+2 fu:</strong> <em>Kanchan</em> (4-[5]-6) &middot; <em>Penchan</em> (1-2-[3]) &middot; <em>Tanki</em> (pair wait)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick-Reference Payout Matrix -->
+        <div class="mt-6 pt-5 border-t border-slate-100 overflow-x-auto">
+          <h3 class="text-sm font-bold text-slate-900 mb-2">Quick-Reference Payout Table (Non-Dealer / Dealer)</h3>
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b-2 border-slate-800 text-left text-slate-500 mono">
+                <th class="py-2 pr-3">Fu / Limit</th>
+                <th class="py-2 pr-3">1 Han</th>
+                <th class="py-2 pr-3">2 Han</th>
+                <th class="py-2 pr-3">3 Han</th>
+                <th class="py-2">4 Han</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 mono text-slate-800">
+              <tr data-fu-row="20"><td class="py-1.5 pr-3 font-sans font-semibold">20 Fu (Pinfu Tsumo)</td><td>&mdash;</td><td>400/700 &middot; 700 all</td><td>700/1,300 &middot; 1,300 all</td><td>1,300/2,600 &middot; 2,600 all</td></tr>
+              <tr data-fu-row="25"><td class="py-1.5 pr-3 font-sans font-semibold">25 Fu (Chiitoitsu)</td><td>&mdash;</td><td>1,600 / 2,400</td><td>3,200 / 4,800</td><td>6,400 / 9,600</td></tr>
+              <tr data-fu-row="30"><td class="py-1.5 pr-3 font-sans font-semibold">30 Fu</td><td>1,000 / 1,500</td><td>2,000 / 2,900</td><td>3,900 / 5,800</td><td>7,700 / 11,600</td></tr>
+              <tr data-fu-row="40"><td class="py-1.5 pr-3 font-sans font-semibold">40 Fu</td><td>1,300 / 2,000</td><td>2,600 / 3,900</td><td>5,200 / 7,700</td><td>Mangan</td></tr>
+              <tr data-fu-row="50"><td class="py-1.5 pr-3 font-sans font-semibold">50 Fu</td><td>1,600 / 2,400</td><td>3,200 / 4,800</td><td>6,400 / 9,600</td><td>Mangan</td></tr>
+              <tr data-fu-row="60"><td class="py-1.5 pr-3 font-sans font-semibold">60 Fu</td><td>2,000 / 2,900</td><td>3,900 / 5,800</td><td>7,700 / 11,600</td><td>Mangan</td></tr>
+              <tr data-fu-row="limit" class="bg-emerald-50/60 font-semibold"><td class="py-1.5 pr-3 font-sans">Limits (5+ Han)</td><td colspan="4">Mangan (5): 8k/12k &middot; Haneman (6–7): 12k/18k &middot; Baiman (8–10): 16k/24k &middot; Sanbaiman (11–12): 24k/36k &middot; Yakuman (13+): 32k/48k</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 6: DRAWS & ROTATION ==================== -->
+    <section id="tab-draws" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">6. Exhaustive Draws, Abortive Draws &amp; Rotation</h2>
+        <p class="text-sm text-slate-600 mt-1">Toggle which players are in <em><a href="#def-tenpai" class="term-link" data-def="def-tenpai">Tenpai</a></em> at the end of the Live Wall to calculate exact <em><a href="#def-noten" class="term-link" data-def="def-noten">Noten</a> Bappu</em> transfers.</p>
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 border-l-4 border-l-emerald-700 text-xs text-slate-700 leading-relaxed">
+          <strong>How draws &amp; rotation work:</strong> When the Live Wall runs out, players reveal whether they are <em>Tenpai</em> (ready) or <em>Noten</em> (not ready), and a <strong>3,000-point pool</strong> transfers from <em>Noten</em> to <em>Tenpai</em> players. East keeps the deal (<a href="#def-renchan" class="term-link" data-def="def-renchan">Renchan</a>) if East wins, is <em>Tenpai</em> at exhaustive draw, or if an abortive draw occurs—adding 1 <a href="#def-honba" class="term-link" data-def="def-honba">honba</a> counter (using a spare 100-point stick, or temporarily from East's stack). Toggle the seats below to confirm the exact transfer and next dealer.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+          <div class="lg:col-span-5 bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500"><a href="#def-tenpai" class="term-link" data-def="def-tenpai">Tenpai</a> at Exhaustive Draw</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer text-sm">
+                <input type="checkbox" class="tenpai-chk w-4 h-4 accent-emerald-800" data-seat="East" checked> <strong>East (Dealer)</strong>
+              </label>
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer text-sm">
+                <input type="checkbox" class="tenpai-chk w-4 h-4 accent-emerald-800" data-seat="South"> <strong>South</strong>
+              </label>
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer text-sm">
+                <input type="checkbox" class="tenpai-chk w-4 h-4 accent-emerald-800" data-seat="West" checked> <strong>West</strong>
+              </label>
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer text-sm">
+                <input type="checkbox" class="tenpai-chk w-4 h-4 accent-emerald-800" data-seat="North"> <strong>North</strong>
+              </label>
+            </div>
+            <div id="noten-result" class="bg-white rounded-lg border border-slate-200 p-3 text-xs space-y-1"></div>
+          </div>
+
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="p-4 rounded-xl border border-slate-200">
+              <h3 class="font-bold text-slate-900 mb-2">Abortive Draws</h3>
+              <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                <li><strong><a href="#def-kyuushu-kyuuhai" class="term-link" data-def="def-kyuushu-kyuuhai">Kyuushu Kyuuhai</a>:</strong> 9+ different terminals/honors on turn 1 (no prior calls).</li>
+                <li><strong><a href="#def-suufon-renda" class="term-link" data-def="def-suufon-renda">Suufon Renda</a>:</strong> 4 identical winds discarded in a row on turn 1.</li>
+                <li><strong><a href="#def-suukan-sanra" class="term-link" data-def="def-suukan-sanra">Suukan Sanra</a>:</strong> 4th <em><a href="#def-kan" class="term-link" data-def="def-kan">kan</a></em> declared by a second player (no win on it).</li>
+                <li><strong><a href="#def-suucha-riichi" class="term-link" data-def="def-suucha-riichi">Suucha Riichi</a>:</strong> All 4 players declare <em><a href="#def-riichi" class="term-link" data-def="def-riichi">riichi</a></em> without a <em><a href="#def-ron" class="term-link" data-def="def-ron">ron</a></em>.</li>
+                <li><strong><a href="#def-sanchahou" class="term-link" data-def="def-sanchahou">Sanchahou</a> (house rule):</strong> 3 players call <em>ron</em> on the same discard.</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200">
+              <h3 class="font-bold text-slate-900 mb-2">Honba &amp; Dealer Rotation</h3>
+              <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                <li><strong><a href="#def-renchan" class="term-link" data-def="def-renchan">Renchan</a> (Repeat):</strong> East stays dealer + 1 <em><a href="#def-honba" class="term-link" data-def="def-honba">honba</a></em> if East wins or is <em><a href="#def-tenpai" class="term-link" data-def="def-tenpai">tenpai</a></em> at draw.</li>
+                <li><strong>Abortive Draw:</strong> East stays dealer + 1 <em><a href="#def-honba" class="term-link" data-def="def-honba">honba</a></em>.</li>
+                <li><strong>Non-Dealer Win:</strong> Deal passes counter-clockwise; <em><a href="#def-honba" class="term-link" data-def="def-honba">honba</a></em> resets to 0.</li>
+                <li><strong>Round vs. Seat Wind:</strong> A full game (<em>Hanchan</em>) plays <strong>East Round</strong> (East 1–4) then <strong>South Round</strong> (South 1–4). Your <em>Seat Wind</em> rotates each time East loses, while the <em>Round Wind</em> stays East for the first 4 deals and South for the next 4.</li>
+                <li><strong><a href="#def-nagashi-mangan" class="term-link" data-def="def-nagashi-mangan">Nagashi Mangan</a>:</strong> All discards are terminals/honors and uncalled = <a href="#def-mangan" class="term-link" data-def="def-mangan">Mangan</a> <em><a href="#def-tsumo" class="term-link" data-def="def-tsumo">tsumo</a></em>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 7: PENALTIES, PAO & MULTIPLE RON ==================== -->
+    <section id="tab-penalties" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">7. Multiple Ron, Pao &amp; Chombo Rules</h2>
+        <p class="text-sm text-slate-600 mt-1">Resolve simultaneous <a href="#def-ron" class="term-link" data-def="def-ron">Ron</a> calls, responsibility payments (<a href="#def-pao" class="term-link" data-def="def-pao">Pao</a>), and table fouls cleanly.</p>
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 border-l-4 border-l-emerald-700 text-xs text-slate-700 leading-relaxed">
+          <strong>What to expect:</strong> Rules differ here, so agree on one before you play. Many tables (and most online games) let <strong>two players call Ron</strong> on the same discard: the discarder pays each winner's full hand value, while any <em>Riichi</em> sticks and <em>Honba</em> bonuses go only to the winner <strong>closest counter-clockwise</strong> from the discarder. When <strong>three</strong> players call Ron, most rule sets end the hand as an abortive draw (<em>Sanchahou</em>) instead; some let all three win. Other tables use <strong>head bump</strong> (<em>atamahane</em>): only the closest player wins. Also review <em>Pao</em> (responsibility payments for feeding the 3rd Dragon, 4th Wind, or 4th Kan) and <em>Chombo</em> (Mangan foul penalties). Toggle callers below to see each case.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5">
+          <!-- Multiple Ron Simulator -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+            <h3 class="font-bold text-slate-900">Multiple Ron &amp; Bonus Stick Priority</h3>
+            <p class="text-xs text-slate-600">Suppose <strong>East</strong> discards a tile and multiple players call <em><a href="#def-ron" class="term-link" data-def="def-ron">Ron</a></em>. Select who calls <a href="#def-ron" class="term-link" data-def="def-ron">Ron</a>:</p>
+            <div class="flex flex-wrap gap-2">
+              <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" class="mron-chk accent-emerald-800" data-seat="South" checked> South (Next)
+              </label>
+              <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" class="mron-chk accent-emerald-800" data-seat="West" checked> West (Across)
+              </label>
+              <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" class="mron-chk accent-emerald-800" data-seat="North"> North (Before)
+              </label>
+            </div>
+            <div id="mron-result" class="bg-white p-3 rounded-lg border border-slate-200 text-xs text-slate-700"></div>
+          </div>
+
+          <!-- Pao & Chombo -->
+          <div class="space-y-4 text-sm">
+            <div class="p-4 rounded-xl border border-slate-200">
+              <h3 class="font-bold text-slate-900 mb-1">Pao (Responsibility Payment)</h3>
+              <p class="text-xs text-slate-700">If you feed the final tile completing <strong><a href="#def-daisangen" class="term-link" data-def="def-daisangen">Daisangen</a></strong> (3rd dragon meld), <strong><a href="#def-daisuushii" class="term-link" data-def="def-daisuushii">Daisuushii</a></strong> (4th wind meld), or <strong><a href="#def-suukantsu" class="term-link" data-def="def-suukantsu">Suukantsu</a></strong> (4th <a href="#def-kan" class="term-link" data-def="def-kan">kan</a>, under some rules only), you pay <strong>100% of the <a href="#def-yakuman" class="term-link" data-def="def-yakuman">Yakuman</a></strong> on <em><a href="#def-tsumo" class="term-link" data-def="def-tsumo">tsumo</a></em>, or <strong>50%</strong> if another player deals into their <em><a href="#def-ron" class="term-link" data-def="def-ron">ron</a></em>.</p>
+            </div>
+            <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/70">
+              <h3 class="font-bold text-amber-950 mb-1">Common 0-Yaku Traps (Causes a Chombo if Called!)</h3>
+              <p class="text-xs text-slate-700">Two classic beginner mistakes: (1) thinking <strong>Dora</strong> counts as a Yaku (4 Dora + 0 Yaku cannot win), and (2) calling <em>Chii/Pon</em> on a hand that still has a <strong>1, 9, or non-value Wind</strong> with no <em>Yakuhai</em> triplet—leaving you open with 0 Yaku.</p>
+            </div>
+            <div class="p-4 rounded-xl border border-red-200 bg-red-50/40">
+              <h3 class="font-bold text-red-900 mb-1">Chombo (Table Foul — Mangan Penalty)</h3>
+              <p class="text-xs text-slate-700">Voids the hand (replayed, no <a href="#def-honba" class="term-link" data-def="def-honba">honba</a> change, <a href="#def-riichi" class="term-link" data-def="def-riichi">riichi</a> sticks returned) for: false <em><a href="#def-ron" class="term-link" data-def="def-ron">ron</a>/<a href="#def-tsumo" class="term-link" data-def="def-tsumo">tsumo</a></em>, invalid <em><a href="#def-riichi" class="term-link" data-def="def-riichi">riichi</a></em> (<a href="#def-noten" class="term-link" data-def="def-noten">noten</a> at draw), exposing 5+ tiles, or irreparably collapsing the wall.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ==================== SECTION 8: 3-PLAYER (SANMA) ==================== -->
+    <section id="tab-sanma" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">8. Playing with Three People (Sanma Rules)</h2>
+            <p class="text-sm text-slate-600 mt-1">Three-player Riichi Mahjong (<a href="#def-sanma" class="term-link" data-def="def-sanma">Sanma</a>) uses 108 tiles, removes <a href="#def-chii" class="term-link" data-def="def-chii">Chii</a>, adds <a href="#def-kita" class="term-link" data-def="def-kita">Kita</a> bonus draws, and adjusts <a href="#def-tsumo" class="term-link" data-def="def-tsumo">Tsumo</a> and <a href="#def-noten" class="term-link" data-def="def-noten">Noten</a> payouts.</p>
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 border-l-4 border-l-emerald-700 text-xs text-slate-700 leading-relaxed max-w-4xl">
+              <strong>What changes with 3 players:</strong> Remove <strong>2m–8m</strong> (leaving 108 tiles), remove the North seat, forbid <strong>Chii</strong> calls, and treat North tiles as peelable <strong>Kita</strong> (+1 Dora + replacement draw). Because there are only 2 opponents, <em>Tsumo</em> payouts are smaller and exhaustive draws split a <strong>2,000-point</strong> <em>Noten Bappu</em> pool. Use the calculators below to confirm Sanma payouts and draw splits.
+            </div>
+          </div>
+        </div>
+
+        <!-- Tile Set Change Visualizer -->
+        <div class="mt-5 bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">108-Tile Setup: Remove 2m through 8m (28 tiles)</h3>
+            <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">35,000 Starting Pts &middot; 40,000 Return</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="tile man">1<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">2<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">3<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">4<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">5<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">6<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">7<span class="text-[10px]">m</span></div>
+            <div class="tile man opacity-25 line-through" title="Removed in Sanma">8<span class="text-[10px]">m</span></div>
+            <div class="tile man">9<span class="text-[10px]">m</span></div>
+            <span class="text-xs text-slate-600 ml-2">Keep all <strong>Pinzu (1p–9p)</strong>, <strong>Souzu (1s–9s)</strong>, and <strong>Honors</strong>. If <a href="#def-dora" class="term-link" data-def="def-dora">Dora</a> indicator is <strong>1m</strong>, Dora wraps to <strong>9m</strong> (and 9m wraps to 1m).</span>
+          </div>
+        </div>
+
+        <!-- Core Rule Differences -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 text-sm">
+          <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+            <h3 class="font-bold text-slate-900">Wall Building &amp; Seats</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">Only <strong>East, South, and West</strong> seats exist (no North seat). Build <strong>3 walls of 18 stacks</strong> (or 4 walls of 14/13/14/13 stacks if using a 4-sided table frame). Keep the <strong>7-stack Dead Wall</strong> (<a href="#def-wanpai" class="term-link" data-def="def-wanpai">Wanpai</a>) with Stack 3 as the Dora indicator.</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+            <h3 class="font-bold text-slate-900">No Chii Calls</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">You <strong>cannot call Chii</strong> in 3-player mahjong. You may still call <a href="#def-pon" class="term-link" data-def="def-pon">Pon</a>, <a href="#def-kan" class="term-link" data-def="def-kan">Kan</a>, and <a href="#def-ron" class="term-link" data-def="def-ron">Ron</a> from either opponent.</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+            <h3 class="font-bold text-slate-900">Kita (North Wind Dora)</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">On your turn, declare <strong>"Kita"</strong> to place a North wind tile face-up to your side for <strong>+1 Dora</strong> and draw a replacement tile from the Dead Wall (<a href="#def-rinshan" class="term-link" data-def="def-rinshan">Rinshan</a>). Whether Kita cancels <em>Ippatsu</em> varies by rule set; agree on it first.</p>
+          </div>
+        </div>
+
+        <!-- Interactive Sanma Tsumo & Noten Calculator -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 pt-5 border-t border-slate-100">
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">Sanma Tsumo Payout Calculator (2 Opponents)</h3>
+            <p class="text-xs text-slate-600">With only 2 opponents, standard Sanma Tsumo pays less than Ron (<em>tsumo-zon</em>) unless you use a house rule splitting the missing player's share.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="sanma-role" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold">
+                <option value="nondealer">Non-Dealer Tsumo</option>
+                <option value="dealer">Dealer (East) Tsumo</option>
+              </select>
+              <select id="sanma-tier" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold">
+                <option value="mangan">Mangan (5 Han)</option>
+                <option value="haneman">Haneman (6–7 Han)</option>
+                <option value="baiman">Baiman (8–10 Han)</option>
+                <option value="sanbaiman">Sanbaiman (11–12 Han)</option>
+                <option value="yakuman">Yakuman (13+ Han)</option>
+              </select>
+            </div>
+            <div id="sanma-tsumo-out" class="bg-emerald-950 text-white rounded-lg p-3.5 text-xs space-y-1"></div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">Sanma Exhaustive Draw (2,000-Point Pool)</h3>
+            <p class="text-xs text-slate-600">Toggle which of the 3 players are <a href="#def-tenpai" class="term-link" data-def="def-tenpai">Tenpai</a> at exhaustive draw:</p>
+            <div class="flex flex-wrap gap-2">
+              <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" class="sanma-tenpai-chk accent-emerald-800" data-seat="East" checked> East (Dealer)
+              </label>
+              <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" class="sanma-tenpai-chk accent-emerald-800" data-seat="South"> South
+              </label>
+              <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" class="sanma-tenpai-chk accent-emerald-800" data-seat="West"> West
+              </label>
+            </div>
+            <div id="sanma-noten-out" class="bg-white rounded-lg border border-slate-200 p-3 text-xs text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 9: GLOSSARY & DEFINITIONS ==================== -->
+    <section id="tab-glossary" class="tab-panel space-y-6 print-section-break">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold serif text-slate-900">9. Riichi Mahjong Glossary &amp; Definitions</h2>
+            <p class="text-sm text-slate-600 mt-1">Tap any underlined term anywhere in the guide to jump directly to its definition here.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <input id="glossary-search" type="search" placeholder="Filter glossary..." class="px-3 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-700">
+            <button id="btn-back-tab" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition no-print">
+            &larr; Back to Previous Section
+          </button>
+          </div>
+        </div>
+        <div id="glossary-empty" class="hidden mt-5 p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-slate-200">No matching glossary terms found.</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-5">
+          <div id="def-ankan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Ankan (Closed Kan)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A quad of four identical tiles declared on your own turn from your concealed hand. The outer two tiles are placed face-down and the middle two face-up. It keeps your hand closed and flips a new kan dora indicator immediately before drawing the replacement tile.</p>
+          </div>
+          <div id="def-chankan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Chankan (Robbing a Kan)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A 1-han yaku won by calling Ron on the fourth tile that an opponent adds to an open Pon (Shouminkan). Only Kokushi Musou may rob an Ankan.</p>
+          </div>
+          <div id="def-chii" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Chii (Open Sequence)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Calling a discarded tile from the player immediately to your left (kamicha) to complete a three-tile numerical sequence (e.g., 4-5-6). Opens your hand; the called tile is placed sideways on the left.</p>
+          </div>
+          <div id="def-chiitoitsu" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Chiitoitsu (Seven Pairs)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A 2-han closed-only yaku consisting of seven distinct pairs. Always scores exactly 25 fu with no rounding. Four identical tiles cannot count as two pairs.</p>
+          </div>
+          <div id="def-chombo" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Chombo (Table Foul)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A serious rules violation (such as false Ron/Tsumo, invalid Riichi discovered at draw, or exposing 5+ tiles) that voids the hand and assesses a Mangan penalty.</p>
+          </div>
+          <div id="def-chon-chon" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Chon-chon</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The final step of dealing: after three rounds of 4 tiles each (12 tiles), East takes the first top tile, skips one stack, and takes the third top tile, then S, W, and N take one tile each.</p>
+          </div>
+          <div id="def-daiminkan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Daiminkan (Open Kan)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Calling a discard from any opponent when you hold three matching tiles in hand. Opens your hand; you draw a replacement tile from the Dead Wall and flip a new kan dora after discarding.</p>
+          </div>
+          <div id="def-daisangen" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Daisangen (Big Three Dragons)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A Yakuman hand containing triplets or quads of all three Dragons (White, Green, and Red). Subject to Pao if you feed the third dragon meld.</p>
+          </div>
+          <div id="def-daisuushii" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Daisuushii (Big Four Winds)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A Yakuman (often Double Yakuman) hand containing triplets or quads of all four Winds (East, South, West, North). Subject to Pao if you feed the fourth wind meld.</p>
+          </div>
+          <div id="def-dora" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Dora</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Bonus tiles that add +1 han each to a winning hand, determined by the tile immediately following the face-up Dora indicator in the Dead Wall. Dora never count as a yaku on their own.</p>
+          </div>
+          <div id="def-fu" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Fu (Minipoints)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The secondary scoring unit (base 20, rounded up to the nearest 10) used alongside han for hands with 1–4 han. Computed from winning method, triplets/kans, value pair, and wait shape.</p>
+          </div>
+          <div id="def-furiten" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Furiten</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A state that forbids winning by Ron (though Tsumo remains legal). Triggered if any of your winning tiles is in your own discard pond (Discard Furiten), you passed on a winning discard since your last turn (Temporary Furiten), or you missed a winning tile after declaring Riichi (Riichi Furiten).</p>
+          </div>
+          <div id="def-han" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Han</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The primary scoring unit of a winning hand, summed from all valid yaku plus any dora. Hands with 5+ han reach limit tiers (Mangan and above) and skip fu counting.</p>
+          </div>
+          <div id="def-honba" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Honba (Repeat Counter)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">100-point counters placed beside East whenever the dealer wins or a hand ends in a draw. Each honba adds +300 points to a Ron (or +100 from each player on a Tsumo).</p>
+          </div>
+          <div id="def-kamicha" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kamicha</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The player seated immediately to your left (the player who acts just before you). You may only call Chii from your kamicha.</p>
+          </div>
+          <div id="def-kan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kan (Quad)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A meld of four identical tiles (Daiminkan, Ankan, or Shouminkan). At the table, you simply say "Kan" aloud for all three types. Declaring a kan grants a replacement draw from the Dead Wall and reveals an additional kan dora indicator.</p>
+          </div>
+          <div id="def-kanchan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kanchan (Closed/Middle Wait)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Waiting for the middle tile of a sequence (e.g., holding 4-6 and waiting on 5). Worth +2 fu.</p>
+          </div>
+          <div id="def-kita" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kita (North Wind Dora)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">In 3-player Sanma, there is no North seat. On your turn, you may declare "Kita" to set a North wind tile aside face-up as a +1 Dora and draw a replacement tile from the Dead Wall.</p>
+          </div>
+          <div id="def-sanma" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Sanma (3-Player Riichi Mahjong)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The common 3-player variant using 108 tiles (2m–8m removed), no Chii calls, 35,000 starting points, 2,000-point noten bappu, and Kita (North wind dora).</p>
+          </div>
+          <div id="def-kawa" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kawa (Discard Pond)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The area in front of each player where discarded tiles are placed face-up, arranged left-to-right in neat rows of 6 tiles.</p>
+          </div>
+          <div id="def-kuikae" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kuikae (Swap-Calling)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The forbidden move of calling Chii or Pon and then, on the same turn, discarding the tile you just called, or for a Chii the tile at the other end of your two tiles (calling 4 onto 2-3 and discarding 1).</p>
+          </div>
+          <div id="def-kyuushu-kyuuhai" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Kyuushu Kyuuhai</div>
+            <p class="text-xs text-slate-700 leading-relaxed">An abortive draw declared on your first uncalled turn when your starting hand contains 9 or more different terminal and honor tiles.</p>
+          </div>
+          <div id="def-mangan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Mangan</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The first limit tier (5 han, 4 han 40+ fu, or 3 han 70+ fu), paying 8,000 points for a non-dealer or 12,000 points for the dealer.</p>
+          </div>
+          <div id="def-nagashi-mangan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Nagashi Mangan</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A special Mangan tsumo payout awarded at an exhaustive draw if every single tile in your discard pond is a terminal or honor and none were called.</p>
+          </div>
+          <div id="def-noten" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Noten (Not Ready)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A hand that is more than one tile away from a complete 4-meld + 1-pair (or special) shape. At an exhaustive draw, noten players pay into the 3,000-point noten bappu pool.</p>
+          </div>
+          <div id="def-oya" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Oya (Dealer / East)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The East seat player for the current hand. The dealer's own wins are worth 1.5&times; a non-dealer's. When the dealer deals into someone's Ron they pay the normal amount, but when a non-dealer wins by Tsumo the dealer pays a double share. The dealer repeats the deal (renchan) on a win or a tenpai draw.</p>
+          </div>
+          <div id="def-pao" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Pao (Responsibility Payment)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A penalty where a player who feeds the final meld completing Daisangen, Daisuushii, or (under some rules) Suukantsu becomes liable for 100% of the Yakuman on Tsumo, or 50% on another player's Ron.</p>
+          </div>
+          <div id="def-penchan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Penchan (Edge Wait)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Waiting for a 3 on 1-2, or a 7 on 8-9. Worth +2 fu.</p>
+          </div>
+          <div id="def-pinfu" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Pinfu</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A 1-han closed-only yaku with four sequences, a non-yakuhai pair, and a two-sided (ryanmen) wait, resulting in 0 extra fu.</p>
+          </div>
+          <div id="def-pon" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Pon (Open Triplet)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Calling any opponent's discard to complete a triplet of three identical tiles. Opens your hand; the called tile is rotated sideways to indicate who discarded it.</p>
+          </div>
+          <div id="def-renchan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Renchan (Dealer Repeat)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">When East (the dealer) keeps their seat for the next hand and adds 1 honba—triggered by a dealer win, dealer tenpai at exhaustive draw, or any abortive draw.</p>
+          </div>
+          <div id="def-riichi" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Riichi</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A 1-han closed-only yaku declared by announcing 'Riichi', discarding sideways, and wagering a 1,000-point stick when in tenpai with at least 4 Live Wall tiles left.</p>
+          </div>
+          <div id="def-rinshan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Rinshan Pai (Replacement Tile)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The 4 tiles in stacks 1–2 of the Dead Wall closest to the break, drawn after declaring any Kan. Winning on this draw scores +1 han (Rinshan Kaihou).</p>
+          </div>
+          <div id="def-ron" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Ron</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Winning by claiming another player's discarded tile. Takes top call priority over Pon, Kan, and Chii, and is blocked if you are in Furiten.</p>
+          </div>
+          <div id="def-ryanmen" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Ryanmen (Two-Sided Wait)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Waiting on either end of an open sequence (e.g., holding 4-5 and waiting on 3 or 6). Worth 0 fu.</p>
+          </div>
+          <div id="def-sanchahou" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Sanchahou (Triple Ron Draw)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A house rule, used by many tables, that ends the hand as an abortive draw when three players call Ron on the same discard. Nobody pays, and the dealer keeps the deal with 1 more honba.</p>
+          </div>
+          <div id="def-shanpon" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Shanpon (Dual-Pon Wait)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Holding two pairs and waiting on either tile to form a triplet. Worth 0 fu.</p>
+          </div>
+          <div id="def-shimocha" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Shimocha</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The player seated immediately to your right (the player who acts just after you).</p>
+          </div>
+          <div id="def-shouminkan" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Shouminkan (Added Kan)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Upgrading an existing open Pon into a quad on your own turn by adding the fourth tile sideways. Vulnerable to Chankan (robbing a kan).</p>
+          </div>
+          <div id="def-suucha-riichi" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Suucha Riichi</div>
+            <p class="text-xs text-slate-700 leading-relaxed">An abortive draw triggered when all four players successfully declare Riichi without anyone winning on the fourth riichi discard.</p>
+          </div>
+          <div id="def-suufon-renda" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Suufon Renda</div>
+            <p class="text-xs text-slate-700 leading-relaxed">An abortive draw triggered on the first turn when all four players discard the exact same wind tile in a row with no calls.</p>
+          </div>
+          <div id="def-suukan-sanra" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Suukan Sanra</div>
+            <p class="text-xs text-slate-700 leading-relaxed">An abortive draw triggered when a fourth Kan is declared by a second player and no one wins on it.</p>
+          </div>
+          <div id="def-suukantsu" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Suukantsu (Four Quads)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A Yakuman hand containing four Kan melds and one pair. Under some rules, subject to Pao if you feed the fourth kan.</p>
+          </div>
+          <div id="def-tanki" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Tanki (Pair Wait)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Holding four complete melds and a single tile, waiting to pair that tile. Worth +2 fu.</p>
+          </div>
+          <div id="def-tenpai" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Tenpai (Ready Hand)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Being exactly one tile away from a complete winning hand shape.</p>
+          </div>
+          <div id="def-toimen" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Toimen</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The player seated directly across the table from you.</p>
+          </div>
+          <div id="def-tsumo" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Tsumo (Self-Draw Win)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">Winning by drawing your own winning tile from the Live Wall (or Dead Wall after a Kan). All three opponents split the payout.</p>
+          </div>
+          <div id="def-wanpai" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Wanpai (Dead Wall)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The 7-stack (14-tile) section to the right of the wall break, holding the 4 rinshan replacement tiles and the Dora / Kan Dora / Ura Dora indicators.</p>
+          </div>
+          <div id="def-yaku" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Yaku</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A named winning hand pattern or condition (such as Riichi, Tanyao, or Yakuhai). Every winning hand must have at least 1 yaku.</p>
+          </div>
+          <div id="def-yakuhai" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Yakuhai (Value Tiles)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">A triplet or quad of any Dragon, your Seat Wind, or the Round Wind, worth 1 han each (and +2 fu if used as a pair).</p>
+          </div>
+          <div id="def-yakuman" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="font-bold text-slate-900 text-sm">Yakuman</div>
+            <p class="text-xs text-slate-700 leading-relaxed">The highest limit hand tier (32,000 non-dealer / 48,000 dealer), awarded for rare hands like Kokushi Musou, Daisangen, or 13+ han.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Section Pager -->
+    <div id="section-pager" class="flex items-center justify-between pt-2 pb-6 no-print">
+      <button id="btn-prev-sec" type="button" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        &larr; Previous Section
+      </button>
+      <span id="pager-indicator" class="text-xs font-mono text-slate-500">Section 1 of 9</span>
+      <button id="btn-next-sec" type="button" class="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-xs sm:text-sm font-semibold text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
+        Next Section &rarr;
+      </button>
+    </div>
+  <!-- Floating Back Button when jumping to Glossary -->
+  <button id="floating-back-btn" type="button" class="hidden fixed bottom-5 right-5 z-40 px-4 py-2.5 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-bold shadow-lg border border-emerald-600 transition no-print">
+    &larr; Back to Previous Section
+  </button>
+  </main>
+
+  <script>
+    // ==================== TAB NAVIGATION & PRINT ====================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.getAttribute('data-tab'));
+      });
+    });
+
+    // Printing shows every section in order (see the print styles above).
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    let previousTab = 'setup';
+    let previousScrollY = 0;
+    let jumpedToGlossary = false;
+    const tabNames = {
+      setup: '1. Setup', calls: '2. Calls & Kan', riichi: '3. Riichi',
+      yaku: '4. Yaku', scoring: '5. Fu & Score', draws: '6. Draws',
+      penalties: '7. Penalties', sanma: '8. 3-Player', glossary: '9. Glossary'
+    };
+    const tabOrder = ['setup', 'calls', 'riichi', 'yaku', 'scoring', 'draws', 'penalties', 'sanma', 'glossary'];
+    function updatePager(target) {
+      const idx = tabOrder.indexOf(target);
+      const prevBtn = document.getElementById('btn-prev-sec');
+      const nextBtn = document.getElementById('btn-next-sec');
+      const ind = document.getElementById('pager-indicator');
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= tabOrder.length - 1;
+      if (ind) ind.textContent = `Section ${idx + 1} of ${tabOrder.length}`;
+    }
+
+    function updateBackButtons() {
+      const label = `← Back to ${tabNames[previousTab] || 'Previous Section'}`;
+      const topBack = document.getElementById('btn-back-tab');
+      const floatBack = document.getElementById('floating-back-btn');
+      if (topBack) topBack.textContent = label;
+      if (floatBack) {
+        floatBack.textContent = label;
+        const inGlossary = document.getElementById('tab-glossary').classList.contains('active');
+        floatBack.classList.toggle('hidden', !(inGlossary && jumpedToGlossary));
+      }
+    }
+
+    function switchTab(target) {
+      const currentActive = document.querySelector('.tab-panel.active');
+      if (currentActive && currentActive.id !== 'tab-glossary') {
+        previousTab = currentActive.id.replace('tab-', '');
+      }
+      if (target !== 'glossary') jumpedToGlossary = false;
+      tabBtns.forEach(b => {
+        if (b.getAttribute('data-tab') === target) {
+          b.classList.add('bg-emerald-800', 'text-white');
+          b.classList.remove('text-slate-600', 'hover:bg-slate-100');
+          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        } else {
+          b.classList.remove('bg-emerald-800', 'text-white');
+          b.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+      tabPanels.forEach(p => p.classList.remove('active'));
+      const targetPanel = document.getElementById('tab-' + target);
+      if (targetPanel) targetPanel.classList.add('active');
+      updatePager(target);
+      updateBackButtons();
+    }
+
+    function returnFromGlossary() {
+      const target = previousTab || 'setup';
+      const y = previousScrollY || 0;
+      switchTab(target);
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+
+    document.addEventListener('click', (e) => {
+      const inlineBack = e.target.closest('.inline-def-back');
+      if (inlineBack) {
+        returnFromGlossary();
+        return;
+      }
+      const link = e.target.closest('a.term-link');
+      if (!link) return;
+      e.preventDefault();
+      previousScrollY = window.scrollY || 0;
+      jumpedToGlossary = true;
+      const defId = link.getAttribute('data-def');
+      switchTab('glossary');
+      // Remove any prior inline back button
+      document.querySelectorAll('.inline-def-back').forEach(el => el.remove());
+      const defEl = document.getElementById(defId);
+      if (defEl) {
+        const backPill = document.createElement('button');
+        backPill.type = 'button';
+        backPill.className = 'inline-def-back mt-2 px-2.5 py-1 rounded-md bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-semibold transition no-print';
+        backPill.textContent = `← Back to ${tabNames[previousTab] || 'Previous Section'}`;
+        defEl.appendChild(backPill);
+        defEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        defEl.classList.remove('def-highlight');
+        void defEl.offsetWidth;
+        defEl.classList.add('def-highlight');
+      }
+    });
+
+    document.getElementById('btn-back-tab').addEventListener('click', returnFromGlossary);
+    document.getElementById('floating-back-btn').addEventListener('click', returnFromGlossary);
+
+    // ==================== SECTION 1: WALL & DEAL SIMULATOR ====================
+    const wallsOrder = ['East', 'South', 'West', 'North'];
+    let currentRoll = 7;
+    let dealTimer = null;
+
+    function getBreakTarget(roll) {
+      const idx = (roll - 1) % 4; // 1=East, 2=South, 3=West, 4=North
+      return { wallIdx: idx, wallName: wallsOrder[idx], stackFromRight: roll };
+    }
+
+    // The 68 stacks are numbered clockwise around the table (as seen from above, East at the bottom):
+    //   East wall (bottom), right to left on screen  = 0..16
+    //   North wall (left), bottom to top             = 17..33
+    //   West wall (top), left to right               = 34..50
+    //   South wall (right), top to bottom            = 51..67
+    // Each wall's number 0 / 17 / 34 / 51 is the stack at that player's right hand, and counting
+    // stacks from a player's right edge moves clockwise, so the break is wallRight + roll.
+    function renderWalls(roll, dealtStacks = 0) {
+      const target = getBreakTarget(roll);
+      const wallRightGlobal = { East: 0, North: 17, West: 34, South: 51 };
+      const breakStartGlobal = (wallRightGlobal[target.wallName] + target.stackFromRight) % 68;
+      // Dead wall is the 7 stacks to the RIGHT of the break (counter-clockwise from breakStartGlobal):
+      const deadIndices = new Set();
+      const rinshanIndices = new Set();
+      let doraIndex = -1;
+      for (let i = 1; i <= 7; i++) {
+        const g = (breakStartGlobal - i + 68) % 68;
+        deadIndices.add(g);
+        if (i === 1 || i === 2) rinshanIndices.add(g);
+        if (i === 3) doraIndex = g;
+      }
+
+      // Live wall starts at breakStartGlobal and goes clockwise (+1 mod 68) for 61 stacks
+      const dealtSet = new Set();
+      for (let d = 0; d < dealtStacks; d++) {
+        dealtSet.add((breakStartGlobal + d) % 68);
+      }
+
+      window._currentBreakStartGlobal = breakStartGlobal;
+      function makeStackEl(gIdx, isHoriz) {
+        const el = document.createElement('div');
+        el.setAttribute('data-gidx', gIdx);
+        el.className = 'wall-stack' + (isHoriz ? ' horiz' : '');
+        if (gIdx === doraIndex) el.classList.add('dora');
+        else if (rinshanIndices.has(gIdx)) el.classList.add('rinshan');
+        else if (deadIndices.has(gIdx)) el.classList.add('kan-dora');
+        else el.classList.add('live');
+
+        if (dealtSet.has(gIdx)) el.classList.add('dealt');
+        return el;
+      }
+
+      // Render East (bottom): left-to-right on screen = global 16 down to 0
+      const elEast = document.getElementById('wall-east');
+      elEast.innerHTML = '';
+      for (let i = 16; i >= 0; i--) elEast.appendChild(makeStackEl(i, false));
+
+      // Render West (top): left-to-right on screen = global 34 to 50
+      const elWest = document.getElementById('wall-west');
+      elWest.innerHTML = '';
+      for (let i = 34; i <= 50; i++) elWest.appendChild(makeStackEl(i, false));
+
+      // Render North (left): top-to-bottom on screen = global 33 down to 17
+      const elNorth = document.getElementById('wall-north');
+      elNorth.innerHTML = '';
+      for (let i = 33; i >= 17; i--) elNorth.appendChild(makeStackEl(i, true));
+
+      // Render South (right): top-to-bottom on screen = global 51 to 67
+      const elSouth = document.getElementById('wall-south');
+      elSouth.innerHTML = '';
+      for (let i = 51; i <= 67; i++) elSouth.appendChild(makeStackEl(i, true));
+
+      ['East', 'South', 'West', 'North'].forEach(w => {
+        const lbl = document.getElementById('lbl-wall-' + w);
+        if (!lbl) return;
+        if (w === target.wallName) {
+          lbl.classList.remove('text-emerald-100');
+          lbl.classList.add('text-amber-300', 'underline', 'decoration-amber-400');
+        } else {
+          lbl.classList.add('text-emerald-100');
+          lbl.classList.remove('text-amber-300', 'underline', 'decoration-amber-400');
+        }
+      });
+      document.getElementById('wall-readout').innerHTML =
+        `Roll = ${roll} &rarr; <strong>${target.wallName} Wall</strong> (stack ${target.stackFromRight} from right)`;
+      document.getElementById('manual-roll').value = roll;
+      document.getElementById('manual-roll-val').textContent = roll;
+      document.getElementById('count-live').textContent = `${Math.max(69, 122 - dealtStacks * 2)} tiles`;
+    }
+
+    function stopDealAnimation() {
+      if (dealTimer) {
+        clearInterval(dealTimer);
+        dealTimer = null;
+      }
+      const layer = document.getElementById('deal-flight-layer');
+      if (layer) layer.innerHTML = '';
+    }
+
+    document.getElementById('btn-roll-dice').addEventListener('click', () => {
+      stopDealAnimation();
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      const die1El = document.getElementById('die-1');
+      const die2El = document.getElementById('die-2');
+      die1El.classList.remove('dice-rolling');
+      die2El.classList.remove('dice-rolling');
+      void die1El.offsetWidth;
+      die1El.classList.add('dice-rolling');
+      die2El.classList.add('dice-rolling');
+      die1El.textContent = d1;
+      die2El.textContent = d2;
+      currentRoll = d1 + d2;
+      renderWalls(currentRoll, 0);
+      updateHandRacks({ e: 0, s: 0, w: 0, n: 0 });
+      document.getElementById('hand-e').textContent = 'E: 0';
+      document.getElementById('hand-s').textContent = 'S: 0';
+      document.getElementById('hand-w').textContent = 'W: 0';
+      document.getElementById('hand-n').textContent = 'N: 0';
+      document.getElementById('deal-status').innerHTML =
+        `<strong>Wall broken at ${getBreakTarget(currentRoll).wallName} (${currentRoll}):</strong> 7 stacks to the right form the Dead Wall; stack 3 is flipped as the Dora indicator.`;
+    });
+
+    document.getElementById('manual-roll').addEventListener('input', (e) => {
+      stopDealAnimation();
+      currentRoll = parseInt(e.target.value, 10);
+      const d1 = Math.min(6, Math.max(1, Math.floor(currentRoll / 2)));
+      const d2 = currentRoll - d1;
+      document.getElementById('die-1').textContent = d1;
+      document.getElementById('die-2').textContent = d2;
+      renderWalls(currentRoll, 0);
+    });
+
+    function updateHandRacks(counts) {
+      const map = { east: counts.e, south: counts.s, west: counts.w, north: counts.n };
+      ['east', 'south', 'west', 'north'].forEach(seat => {
+        const rack = document.getElementById('rack-' + seat);
+        if (!rack) return;
+        const isSide = seat === 'north' || seat === 'south';
+        rack.innerHTML = '';
+        for (let i = 0; i < map[seat]; i++) {
+          const t = document.createElement('div');
+          t.className = 'mini-hand-tile' + (isSide ? ' side' : '');
+          rack.appendChild(t);
+        }
+      });
+    }
+
+    function flyTilesToSeat(fromGlobalIdx, targetSeat, tileCount) {
+      const table = document.getElementById('mahjong-table-felt');
+      const layer = document.getElementById('deal-flight-layer');
+      const srcEl = table.querySelector(`[data-gidx="${fromGlobalIdx}"]`);
+      const dstEl = document.getElementById('rack-' + targetSeat);
+      if (!table || !layer || !srcEl || !dstEl) return;
+
+      const tRect = table.getBoundingClientRect();
+      const sRect = srcEl.getBoundingClientRect();
+      const dRect = dstEl.getBoundingClientRect();
+
+      const startX = sRect.left - tRect.left + sRect.width / 2;
+      const startY = sRect.top - tRect.top + sRect.height / 2;
+      const endX = dRect.left - tRect.left + dRect.width / 2;
+      const endY = dRect.top - tRect.top + dRect.height / 2;
+
+      const pkt = document.createElement('div');
+      pkt.className = 'flying-packet';
+      pkt.style.left = `${startX - 16}px`;
+      pkt.style.top = `${startY - 12}px`;
+      const showCount = Math.min(4, tileCount);
+      for (let i = 0; i < showCount; i++) {
+        const ft = document.createElement('div');
+        ft.className = 'flying-tile-3d';
+        pkt.appendChild(ft);
+      }
+      layer.appendChild(pkt);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const dx = endX - startX;
+          const dy = endY - startY;
+          const rot = targetSeat === 'south' || targetSeat === 'north' ? 90 : 0;
+          pkt.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.15) rotate(${rot}deg)`;
+          pkt.style.opacity = '0.25';
+        });
+      });
+      setTimeout(() => { if (pkt.parentNode) pkt.parentNode.removeChild(pkt); }, 720);
+    }
+
+    document.getElementById('btn-animate-deal').addEventListener('click', () => {
+      stopDealAnimation();
+      let step = 0;
+      const steps = [
+        { stacks: 2,  seat: 'east',  add: 4, e: 4,  s: 0,  w: 0,  n: 0,  msg: 'Round 1: East draws 4 tiles (2 stacks).' },
+        { stacks: 4,  seat: 'south', add: 4, e: 4,  s: 4,  w: 0,  n: 0,  msg: 'Round 1: South draws 4 tiles.' },
+        { stacks: 6,  seat: 'west',  add: 4, e: 4,  s: 4,  w: 4,  n: 0,  msg: 'Round 1: West draws 4 tiles.' },
+        { stacks: 8,  seat: 'north', add: 4, e: 4,  s: 4,  w: 4,  n: 4,  msg: 'Round 1: North draws 4 tiles.' },
+        { stacks: 10, seat: 'east',  add: 4, e: 8,  s: 4,  w: 4,  n: 4,  msg: 'Round 2: East draws 4 tiles (8 total).' },
+        { stacks: 12, seat: 'south', add: 4, e: 8,  s: 8,  w: 4,  n: 4,  msg: 'Round 2: South draws 4 tiles (8 total).' },
+        { stacks: 14, seat: 'west',  add: 4, e: 8,  s: 8,  w: 8,  n: 4,  msg: 'Round 2: West draws 4 tiles (8 total).' },
+        { stacks: 16, seat: 'north', add: 4, e: 8,  s: 8,  w: 8,  n: 8,  msg: 'Round 2: North draws 4 tiles (8 total).' },
+        { stacks: 18, seat: 'east',  add: 4, e: 12, s: 8,  w: 8,  n: 8,  msg: 'Round 3: East draws 4 tiles (12 total).' },
+        { stacks: 20, seat: 'south', add: 4, e: 12, s: 12, w: 8,  n: 8,  msg: 'Round 3: South draws 4 tiles (12 total).' },
+        { stacks: 22, seat: 'west',  add: 4, e: 12, s: 12, w: 12, n: 8,  msg: 'Round 3: West draws 4 tiles (12 total).' },
+        { stacks: 24, seat: 'north', add: 4, e: 12, s: 12, w: 12, n: 12, msg: 'Round 3: North draws 4 tiles (12 total).' },
+        { stacks: 25, seat: 'east',  add: 2, e: 14, s: 12, w: 12, n: 12, msg: 'Chon-chon: East takes 2 top tiles (14 total).' },
+        { stacks: 26, seat: 'south', add: 1, e: 14, s: 13, w: 12, n: 12, msg: 'Chon-chon: South takes 1 tile (13 total).' },
+        { stacks: 26, seat: 'west',  add: 1, e: 14, s: 13, w: 13, n: 12, msg: 'Chon-chon: West takes 1 tile (13 total).' },
+        { stacks: 27, seat: 'north', add: 1, e: 14, s: 13, w: 13, n: 13, msg: '<strong>Deal Complete!</strong> 53 tiles dealt (East 14; S, W, N 13 each). 69 tiles remain in the Live Wall.' }
+      ];
+      renderWalls(currentRoll, 0);
+      updateHandRacks({ e: 0, s: 0, w: 0, n: 0 });
+      dealTimer = setInterval(() => {
+        const cur = steps[step];
+        const srcIdx = ((window._currentBreakStartGlobal || 0) + Math.max(0, cur.stacks - 1)) % 68;
+        flyTilesToSeat(srcIdx, cur.seat, cur.add);
+        renderWalls(currentRoll, cur.stacks);
+        setTimeout(() => {
+          updateHandRacks(cur);
+          document.getElementById('hand-e').textContent = `E: ${cur.e}`;
+          document.getElementById('hand-s').textContent = `S: ${cur.s}`;
+          document.getElementById('hand-w').textContent = `W: ${cur.w}`;
+          document.getElementById('hand-n').textContent = `N: ${cur.n}`;
+        }, 420);
+        document.getElementById('deal-status').innerHTML = cur.msg;
+        document.getElementById('center-action-badge').textContent = `${cur.seat.toUpperCase()} +${cur.add} tiles`;
+        step++;
+        if (step >= steps.length) stopDealAnimation();
+      }, 820);
+    });
+
+    document.getElementById('btn-reset-wall').addEventListener('click', () => {
+      stopDealAnimation();
+      renderWalls(currentRoll, 0);
+      updateHandRacks({ e: 0, s: 0, w: 0, n: 0 });
+      document.getElementById('hand-e').textContent = 'E: 0';
+      document.getElementById('hand-s').textContent = 'S: 0';
+      document.getElementById('hand-w').textContent = 'W: 0';
+      document.getElementById('hand-n').textContent = 'N: 0';
+      document.getElementById('center-action-badge').textContent = 'Ready to break & deal';
+      document.getElementById('deal-status').innerHTML = '<strong>Ready:</strong> Wall reset.';
+    });
+
+    renderWalls(7, 0);
+
+    // ==================== SECTION 2: CALLS & KAN ANIMATOR ====================
+    let activeCall = 'chii';
+    let activeSeat = 'left';
+
+    function renderCallDemo() {
+      const stage = document.getElementById('call-stage');
+      const title = document.getElementById('call-title');
+      const badge = document.getElementById('call-status-badge');
+      const exp = document.getElementById('call-explanation');
+      const seatWrap = document.getElementById('seat-picker-wrap');
+
+      seatWrap.style.display = activeCall === 'ankan' ? 'none' : 'block';
+
+      // For Chii, only Left (Kamicha) is legal
+      document.querySelectorAll('.seat-btn').forEach(b => {
+        const s = b.getAttribute('data-seat');
+        if (activeCall === 'chii' && s !== 'left') {
+          b.disabled = true;
+          b.className = 'seat-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed';
+        } else {
+          b.disabled = false;
+          if ((activeCall === 'chii' && s === 'left') || s === activeSeat) {
+            b.className = 'seat-btn px-3 py-2 rounded-lg text-xs font-bold border-2 border-emerald-700 bg-emerald-50 text-emerald-900';
+          } else {
+            b.className = 'seat-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700';
+          }
+        }
+      });
+      if (activeCall === 'chii') activeSeat = 'left';
+
+      stage.innerHTML = '';
+
+      function mkTile(txt, cls, sideways = false, faceDown = false) {
+        const d = document.createElement('div');
+        d.className = `tile ${cls} tile-enter` + (sideways ? ' sideways' : '') + (faceDown ? ' face-down' : '');
+        if (sideways) {
+          d.style.boxShadow = '0 0 0 2px #0E6B4D, 0 3px 6px rgba(15,23,42,0.18)';
+        }
+        d.innerHTML = faceDown ? '&nbsp;' : txt;
+        return d;
+      }
+
+      const seatLabels = {
+        left: 'Called from Left (Kamicha) → Sideways on Left',
+        across: 'Called from Across (Toimen) → Sideways in Center',
+        right: 'Called from Right (Shimocha) → Sideways on Right'
+      };
+
+      if (activeCall === 'chii') {
+        title.textContent = 'Chii (Open Sequence) — Left Only';
+        badge.textContent = 'Opens Hand';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-800';
+        stage.appendChild(mkTile('4<span class="text-[10px]">p</span>', 'pin', true));
+        stage.appendChild(mkTile('5<span class="text-[10px]">p</span>', 'pin'));
+        stage.appendChild(mkTile('6<span class="text-[10px]">p</span>', 'pin'));
+        exp.innerHTML = '<strong>Placement:</strong> Always sideways on the <strong>left</strong> (Chii can <em>only</em> be called from your left player, <strong>Kamicha</strong>).';
+      } else if (activeCall === 'pon') {
+        title.textContent = 'Pon (Open Triplet)';
+        badge.textContent = 'Opens Hand';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-800';
+        if (activeSeat === 'left') stage.appendChild(mkTile('東', 'honor', true));
+        stage.appendChild(mkTile('東', 'honor'));
+        if (activeSeat === 'across') stage.appendChild(mkTile('東', 'honor', true));
+        stage.appendChild(mkTile('東', 'honor'));
+        if (activeSeat === 'right') stage.appendChild(mkTile('東', 'honor', true));
+        exp.innerHTML = `<strong>${seatLabels[activeSeat]}.</strong> May be called from <strong>any</strong> opponent; the sideways tile marks who discarded it.`;
+      } else if (activeCall === 'daiminkan') {
+        title.textContent = 'Daiminkan (Open Quad)';
+        badge.textContent = 'Opens Hand';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-800';
+        if (activeSeat === 'left') stage.appendChild(mkTile('7<span class="text-[10px]">s</span>', 'sou', true));
+        stage.appendChild(mkTile('7<span class="text-[10px]">s</span>', 'sou'));
+        if (activeSeat === 'across') stage.appendChild(mkTile('7<span class="text-[10px]">s</span>', 'sou', true));
+        stage.appendChild(mkTile('7<span class="text-[10px]">s</span>', 'sou'));
+        stage.appendChild(mkTile('7<span class="text-[10px]">s</span>', 'sou'));
+        if (activeSeat === 'right') stage.appendChild(mkTile('7<span class="text-[10px]">s</span>', 'sou', true));
+        exp.innerHTML = `<strong>${seatLabels[activeSeat]}.</strong> Say <strong>"Kan"</strong> aloud (Daiminkan is only the rulebook name). Draw a <em>rinshan</em> tile from Dead Wall stacks 1–2, replenish the Dead Wall, and flip the new <em>kan dora</em> <strong>after</strong> discarding.`;
+      } else if (activeCall === 'ankan') {
+        title.textContent = 'Ankan (Closed Quad)';
+        badge.textContent = 'Keeps Hand Closed';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        stage.appendChild(mkTile('', 'honor', false, true));
+        stage.appendChild(mkTile('中', 'man'));
+        stage.appendChild(mkTile('中', 'man'));
+        stage.appendChild(mkTile('', 'honor', false, true));
+        exp.innerHTML = '<strong>What to say:</strong> Just say <strong>"Kan"</strong> on your turn. <strong>Rule:</strong> Declared on your own turn with all 4 tiles. Outer 2 tiles are face-down, middle 2 face-up. Flip the new <em>kan dora</em> <strong>immediately</strong> before drawing your <em>rinshan</em> tile.';
+      } else if (activeCall === 'shouminkan') {
+        title.textContent = 'Shouminkan (Added Kan)';
+        badge.textContent = 'Chankan Vulnerable';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900';
+        const mkStacked = () => {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex flex-col items-center -my-2';
+          const topT = mkTile('9<span class="text-[10px]">m</span>', 'man', true);
+          topT.style.borderColor = '#B83A2D';
+          topT.style.boxShadow = '0 0 0 2px #B83A2D';
+          const botT = mkTile('9<span class="text-[10px]">m</span>', 'man', true);
+          wrap.appendChild(topT);
+          wrap.appendChild(botT);
+          return wrap;
+        };
+        if (activeSeat === 'left') stage.appendChild(mkStacked());
+        stage.appendChild(mkTile('9<span class="text-[10px]">m</span>', 'man'));
+        if (activeSeat === 'across') stage.appendChild(mkStacked());
+        stage.appendChild(mkTile('9<span class="text-[10px]">m</span>', 'man'));
+        if (activeSeat === 'right') stage.appendChild(mkStacked());
+        exp.innerHTML = `<strong>${seatLabels[activeSeat]}</strong> (4th tile stacked sideways above the called Pon tile in red). Say <strong>"Kan"</strong> on your turn. Opponents may rob it for <strong>Chankan</strong>! Flip the new <em>kan dora</em> <strong>after</strong> discarding.`;
+      }
+    }
+
+    document.querySelectorAll('.call-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCall = btn.getAttribute('data-call');
+        document.querySelectorAll('.call-btn').forEach(b => {
+          b.className = 'call-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700';
+        });
+        btn.className = 'call-btn px-3 py-2 rounded-lg text-xs font-bold border-2 border-emerald-700 bg-emerald-50 text-emerald-900';
+        renderCallDemo();
+      });
+    });
+
+    document.querySelectorAll('.seat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeSeat = btn.getAttribute('data-seat');
+        document.querySelectorAll('.seat-btn').forEach(b => {
+          b.className = 'seat-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700';
+        });
+        btn.className = 'seat-btn px-3 py-2 rounded-lg text-xs font-bold border-2 border-emerald-700 bg-emerald-50 text-emerald-900';
+        renderCallDemo();
+      });
+    });
+
+    document.querySelectorAll('.kuikae-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tile = btn.getAttribute('data-kuikae');
+        const res = document.getElementById('kuikae-result');
+        if (tile === '4m') {
+          res.innerHTML = '<span class="text-red-700">Illegal (Kuikae):</span> You cannot discard the same tile you just called, however you used it.';
+        } else if (tile === '1m') {
+          res.innerHTML = '<span class="text-red-700">Illegal if you called with 2m 3m</span> (making 2-3-4m): 1m would have made 1-2-3m with the same two tiles, so it counts as a swap. <span class="text-emerald-800">Legal if you called with 3m 5m</span> (making 3-4-5m), since a middle tile has no other end.';
+        } else {
+          res.innerHTML = '<span class="text-emerald-800">Legal Discard:</span> 7p is unrelated to the called 4m meld.';
+        }
+      });
+    });
+
+    renderCallDemo();
+
+    // ==================== SECTION 3: RIICHI & FURITEN ====================
+    let riichiActive = false;
+    document.getElementById('btn-trigger-riichi').addEventListener('click', () => {
+      riichiActive = !riichiActive;
+      const tile = document.getElementById('riichi-discard-tile');
+      const stick = document.getElementById('riichi-stick');
+      const dot = document.getElementById('riichi-stick-dot');
+      const msg = document.getElementById('riichi-step-msg');
+
+      if (riichiActive) {
+        tile.classList.add('sideways');
+        stick.className = 'h-3 w-36 rounded-full bg-white border-2 border-slate-800 flex items-center justify-center transition-all duration-500 shadow-sm pulse-jade';
+        dot.className = 'w-2 h-2 rounded-full bg-red-600';
+        msg.innerHTML = '<strong class="text-emerald-800">Riichi Declared!</strong> Discard turned 90&deg; sideways, 1,000-point stick placed after no one called Ron.';
+      } else {
+        tile.classList.remove('sideways');
+        stick.className = 'h-3 w-36 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center transition-all duration-500';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        msg.innerHTML = 'Click <strong>Declare Riichi!</strong> to see the sideways discard and 1,000-point stick placement.';
+      }
+    });
+
+    function updateFuriten() {
+      const d = document.getElementById('furiten-discard').checked;
+      const t = document.getElementById('furiten-temp').checked;
+      const r = document.getElementById('furiten-riichi').checked;
+      const v = document.getElementById('furiten-verdict');
+      if (d || t || r) {
+        const reasons = [];
+        if (d) reasons.push('Discard Furiten (permanent until hand changes)');
+        if (t) reasons.push('Temporary Furiten (clears on your next draw)');
+        if (r) reasons.push('Riichi Furiten (permanent for this hand)');
+        v.className = 'p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-900 font-semibold';
+        v.innerHTML = `Status: FURITEN (${reasons.join(' + ')}) — <strong>Ron is BLOCKED</strong> on both 3p and 6p. Only <strong>Tsumo</strong> can win.`;
+      } else {
+        v.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-950 font-semibold';
+        v.innerHTML = 'Status: CLEAR — Both Ron (on 3p or 6p) and Tsumo are legal.';
+      }
+    }
+
+    ['furiten-discard', 'furiten-temp', 'furiten-riichi'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updateFuriten);
+    });
+
+    // ==================== SECTION 4: YAKU EXPLORER ====================
+    const yakuData = [
+      { name: 'Menzenchin Tsumohou', han: '1', open: false, desc: 'Self-draw win (tsumo) with a closed hand.' },
+      { name: 'Riichi', han: '1', open: false, desc: 'Declare tenpai closed with >=1,000 pts and >=4 Live Wall tiles.' },
+      { name: 'Ippatsu', han: '1', open: false, desc: 'Win within 1 uninterrupted turn after Riichi (voided by any call).' },
+      { name: 'Tanyao (All Simples)', ex: '234m 456p 678s 333p 55s', han: '1', open: true, desc: 'Only tiles 2–8; no 1s, 9s, winds, or dragons. Counts when open under the usual kuitan rule.' },
+      { name: 'Pinfu', ex: '234m 567m 345p 45p(wait 3/6p) 88s', han: '1', open: false, desc: '4 sequences, non-yakuhai pair, two-sided wait (0 extra fu).' },
+      { name: 'Iipeikou', ex: '234p 234p + 2 melds + pair', han: '1', open: false, desc: 'Two identical sequences in the same suit (e.g., 234p + 234p).' },
+      { name: 'Yakuhai (Value Tiles)', han: '1', open: true, desc: 'Triplet/quad of Dragon, Seat Wind, or Round Wind (1 han each).' },
+      { name: 'Haitei / Houtei', han: '1', open: true, desc: 'Win on the very last Live Wall draw (tsumo) or very last discard (ron).' },
+      { name: 'Rinshan Kaihou', han: '1', open: true, desc: 'Win on the Dead Wall replacement tile after a Kan.' },
+      { name: 'Chankan (Robbing Kan)', han: '1', open: true, desc: 'Ron on a tile added to an open Pon (Shouminkan).' },
+      { name: 'Double Riichi', han: '2', open: false, desc: 'Riichi declared on your very first turn before any call.' },
+      { name: 'Chiitoitsu (7 Pairs)', ex: '11m 44m 22p 88p 55s EE WhWh', han: '2', open: false, desc: '7 distinct pairs. Always 25 fu (4 identical tiles cannot be 2 pairs).' },
+      { name: 'Chantaiyao', han: '2', open: true, openHan: '1', desc: 'Every meld + pair has a terminal/honor, with >=1 sequence.' },
+      { name: 'Ittsu (Pure Straight)', ex: '123p 456p 789p + 1 meld + pair', han: '2', open: true, openHan: '1', desc: '123 + 456 + 789 in the same suit.' },
+      { name: 'Sanshoku Doujun', ex: '456m 456p 456s + 1 meld + pair', han: '2', open: true, openHan: '1', desc: 'Same numbered sequence in all 3 suits (e.g., 456m/p/s).' },
+      { name: 'Sanshoku Doukou', han: '2', open: true, desc: 'Same numbered triplet/quad in all 3 suits.' },
+      { name: 'Toitoi (All Triplets)', ex: '222m 888p 555s EEE 99s', han: '2', open: true, desc: 'All 4 melds are triplets or quads.' },
+      { name: 'Sanankou', han: '2', open: true, desc: '3 concealed triplets/quads (Ron-completed triplet is open).' },
+      { name: 'Sankantsu', han: '2', open: true, desc: '3 quads (kan) in your hand.' },
+      { name: 'Shousangen', han: '2', open: true, desc: '2 dragon triplets + 3rd dragon pair (4 han with the 2 yakuhai).' },
+      { name: 'Honroutou', han: '2', open: true, desc: 'All tiles are terminals or honors (combines with Toitoi/Chiitoi).' },
+      { name: 'Ryanpeikou', han: '3', open: false, desc: 'Two pairs of identical sequences (replaces Iipeikou & Chiitoi).' },
+      { name: 'Junchan', han: '3', open: true, openHan: '2', desc: 'Every meld + pair has a 1 or 9; no honors, >=1 sequence.' },
+      { name: 'Honitsu (Half Flush)', ex: '123m 456m 999m EEE WhWh', han: '3', open: true, openHan: '2', desc: 'One numbered suit + honor tiles.' },
+      { name: 'Chinitsu (Full Flush)', ex: '111m 234m 567m 789m 33m', han: '6', open: true, openHan: '5', desc: 'All tiles in one numbered suit only.' },
+      { name: 'Kokushi Musou', ex: '1m 9m 1p 9p 1s 9s E S W N Wh Gr Rd + 1 dup', han: 'yakuman', open: false, desc: 'One of each 13 terminals/honors + 1 duplicate.' },
+      { name: 'Suuankou', han: 'yakuman', open: false, desc: 'Four concealed triplets/quads.' },
+      { name: 'Daisangen', han: 'yakuman', open: true, desc: 'Triplets/quads of White, Green, and Red Dragons.' },
+      { name: 'Shousuushii / Daisuushii', han: 'yakuman', open: true, desc: '3 wind triplets + wind pair, or 4 wind triplets.' },
+      { name: 'Tsuuiisou / Chinroutou', han: 'yakuman', open: true, desc: 'All Honors, or All Terminals (1s and 9s).' },
+      { name: 'Ryuuiisou (All Green)', han: 'yakuman', open: true, desc: 'Only 2s, 3s, 4s, 6s, 8s, and Green Dragon.' },
+      { name: 'Chuuren Poutou', han: 'yakuman', open: false, desc: '1112345678999 in one suit + any duplicate 1–9 of that suit.' },
+      { name: 'Suukantsu', han: 'yakuman', open: true, desc: 'Four Kan melds + 1 pair.' },
+      { name: 'Tenhou / Chiihou', han: 'yakuman', open: false, desc: 'Dealer win on starting 14, or non-dealer win on 1st uncalled draw.' }
+    ];
+
+    let yakuFilter = 'all';
+    function renderYaku() {
+      const q = document.getElementById('yaku-search').value.trim().toLowerCase();
+      const list = document.getElementById('yaku-list');
+      list.innerHTML = '';
+      const filteredYaku = yakuData.filter(y => {
+        if (q && !y.name.toLowerCase().includes(q) && !y.desc.toLowerCase().includes(q)) return false;
+        if (yakuFilter === '1') return y.han === '1';
+        if (yakuFilter === '2') return y.han === '2';
+        if (yakuFilter === '3-6') return y.han === '3' || y.han === '6';
+        if (yakuFilter === 'yakuman') return y.han === 'yakuman';
+        if (yakuFilter === 'closed') return !y.open;
+        if (yakuFilter === 'starter') return ['Riichi', 'Tanyao (All Simples)', 'Yakuhai (Value Tiles)', 'Pinfu'].includes(y.name);
+        return true;
+      });
+      const cntEl = document.getElementById('yaku-count');
+      if (cntEl) cntEl.textContent = `${filteredYaku.length} of ${yakuData.length} yaku`;
+      if (filteredYaku.length === 0) {
+        list.innerHTML = '<div class="col-span-full p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-slate-200">No matching yaku found. Try clearing your search or switching to All Yaku.</div>';
+        return;
+      }
+      filteredYaku.forEach(y => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-1.5';
+        const hanLabel = y.han === 'yakuman' ? 'Yakuman' : `${y.han} Han`;
+        const openLabel = !y.open ? 'Closed only' : (y.openHan ? `${y.openHan} Han open` : 'Open/Closed');
+        const badgeCls = !y.open ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800';
+        const exHtml = y.ex ? `<div class="mt-1 font-mono text-[11px] text-emerald-900 bg-white border border-slate-200 rounded px-2 py-1 inline-block">${y.ex}</div>` : '';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 text-sm">${y.name}</span>
+            <span class="text-[11px] font-bold mono px-2 py-0.5 rounded-full ${badgeCls}">${hanLabel} &middot; ${openLabel}</span>
+          </div>
+          <p class="text-xs text-slate-600">${y.desc}</p>
+          ${exHtml}
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.yaku-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        yakuFilter = btn.getAttribute('data-yaku-filter');
+        document.querySelectorAll('.yaku-filter-btn').forEach(b => {
+          b.className = 'yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+        });
+        btn.className = 'yaku-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-emerald-800 text-white';
+        renderYaku();
+      });
+    });
+    document.getElementById('yaku-search').addEventListener('input', renderYaku);
+    renderYaku();
+
+    // ==================== SECTION 5: FU & SCORE CALCULATOR ====================
+    // The four meld pickers share one list of choices.
+    const meldOptions = [
+      ['0', 'Sequence (Chii / 123) (+0)'],
+      ['2', 'Simple Open Triplet (2–8) (+2)'],
+      ['4', 'Simple Closed Triplet (2–8) (+4)'],
+      ['4', 'Terminal/Honor Open Triplet (+4)'],
+      ['8', 'Terminal/Honor Closed Triplet (+8)'],
+      ['8', 'Simple Open Kan (2–8) (+8)'],
+      ['16', 'Simple Closed Kan (2–8) (+16)'],
+      ['16', 'Terminal/Honor Open Kan (+16)'],
+      ['32', 'Terminal/Honor Closed Kan (+32)']
+    ];
+    document.querySelectorAll('.meld-sel').forEach(sel => {
+      meldOptions.forEach(([value, label]) => sel.add(new Option(label, value)));
+    });
+
+    function roundUp100(n) {
+      return Math.ceil(n / 100) * 100;
+    }
+
+    function calculateScore() {
+      const role = document.getElementById('calc-role').value;
+      const win = document.getElementById('calc-win').value;
+      const openState = document.getElementById('calc-open').value;
+      let han = Math.max(1, parseInt(document.getElementById('calc-han').value || '1', 10) || 1);
+      const special = document.getElementById('calc-special').value;
+      const waitFu = parseInt(document.getElementById('calc-wait').value, 10);
+      const pairFu = parseInt(document.getElementById('calc-pair').value, 10);
+      const meldsFu = ['meld-1', 'meld-2', 'meld-3', 'meld-4']
+        .reduce((sum, id) => sum + parseInt(document.getElementById(id).value || '0', 10), 0);
+      const honba = Math.max(0, parseInt(document.getElementById('calc-honba').value || '0', 10) || 0);
+      const sticks = Math.max(0, parseInt(document.getElementById('calc-riichi-sticks').value || '0', 10) || 0);
+
+      let fu = 20;
+      let fuSteps = '';
+
+      if (special === 'chiitoitsu') {
+        fu = 25;
+        if (han < 2) han = 2;
+        fuSteps = 'Chiitoitsu is fixed at 25 fu (minimum 2 han, closed only).';
+      } else if (special === 'pinfu-tsumo') {
+        fu = 20;
+        if (han < 2) han = 2;
+        fuSteps = 'Pinfu Tsumo is fixed at 20 fu (minimum 2 han: Menzen Tsumo + Pinfu).';
+      } else {
+        const winFu = (win === 'ron' && openState === 'closed') ? 10 : (win === 'tsumo' ? 2 : 0);
+        const raw = 20 + winFu + meldsFu + pairFu + waitFu;
+        fu = Math.ceil(raw / 10) * 10;
+        if (openState === 'open' && fu === 20) {
+          fu = 30;
+          fuSteps = `20 (base) + ${winFu} (win) + ${meldsFu} (melds) + ${pairFu} (pair) + ${waitFu} (wait) = ${raw} &rarr; Open 20 fu bumps to 30 fu`;
+        } else {
+          fuSteps = `20 (base) + ${winFu} (win) + ${meldsFu} (melds) + ${pairFu} (pair) + ${waitFu} (wait) = ${raw} &rarr; <strong>${fu} fu</strong>`;
+        }
+      }
+
+      let basePoints = 0;
+      let tierName = `${han} Han ${fu} Fu`;
+
+      if (han >= 13) { basePoints = 8000; tierName = `Yakuman (${han} Han)`; }
+      else if (han >= 11) { basePoints = 6000; tierName = `Sanbaiman (${han} Han)`; }
+      else if (han >= 8) { basePoints = 4000; tierName = `Baiman (${han} Han)`; }
+      else if (han >= 6) { basePoints = 3000; tierName = `Haneman (${han} Han)`; }
+      else if (han === 5 || (han === 4 && fu >= 40) || (han === 3 && fu >= 70)) {
+        basePoints = 2000;
+        tierName = `Mangan (${han} Han ${fu} Fu)`;
+      } else {
+        basePoints = fu * Math.pow(2, 2 + han);
+        if (basePoints > 2000) basePoints = 2000;
+      }
+
+      const honbaTotal = honba * 300;
+      const stickTotal = sticks * 1000;
+
+      let payoutText = '';
+      let subText = '';
+
+      if (win === 'ron') {
+        const mult = role === 'dealer' ? 6 : 4;
+        const pts = roundUp100(basePoints * mult) + honbaTotal + stickTotal;
+        payoutText = `${pts.toLocaleString()} pts`;
+        subText = `Paid by discarder (${roundUp100(basePoints * mult).toLocaleString()} base + ${honbaTotal} honba + ${stickTotal.toLocaleString()} riichi sticks)`;
+      } else {
+        if (role === 'dealer') {
+          const each = roundUp100(basePoints * 2) + honba * 100;
+          const total = each * 3 + stickTotal;
+          payoutText = `${each.toLocaleString()} all`;
+          subText = `Total ${total.toLocaleString()} pts (${roundUp100(basePoints * 2).toLocaleString()} + ${honba * 100} honba from each player + ${stickTotal.toLocaleString()} sticks)`;
+        } else {
+          const koPay = roundUp100(basePoints) + honba * 100;
+          const oyaPay = roundUp100(basePoints * 2) + honba * 100;
+          const total = koPay * 2 + oyaPay + stickTotal;
+          payoutText = `${koPay.toLocaleString()} / ${oyaPay.toLocaleString()}`;
+          subText = `Total ${total.toLocaleString()} pts (Non-Dealers pay ${koPay.toLocaleString()}, Dealer pays ${oyaPay.toLocaleString()}, + ${stickTotal.toLocaleString()} sticks)`;
+        }
+      }
+
+      document.getElementById('res-tier').textContent = tierName;
+      document.getElementById('res-payout').textContent = payoutText;
+      document.getElementById('res-sub').textContent = subText;
+      document.getElementById('res-fu-steps').innerHTML = fuSteps;
+      const isLimit = han >= 5 || (han === 4 && fu >= 40) || (han === 3 && fu >= 70);
+      document.querySelectorAll('[data-fu-row]').forEach(tr => {
+        const r = tr.getAttribute('data-fu-row');
+        const active = isLimit ? (r === 'limit') : (parseInt(r, 10) === fu);
+        tr.classList.toggle('bg-amber-100/80', active);
+        tr.classList.toggle('font-bold', active);
+      });
+    }
+
+    document.getElementById('calc-special').addEventListener('change', (e) => {
+      if (e.target.value === 'pinfu-tsumo') {
+        document.getElementById('calc-win').value = 'tsumo';
+        document.getElementById('calc-open').value = 'closed';
+      } else if (e.target.value === 'chiitoitsu') {
+        document.getElementById('calc-open').value = 'closed';
+      }
+    });
+
+    ['calc-role', 'calc-win', 'calc-open', 'calc-han', 'calc-special', 'calc-wait', 'calc-pair', 'meld-1', 'meld-2', 'meld-3', 'meld-4', 'calc-honba', 'calc-riichi-sticks']
+      .forEach(id => {
+        document.getElementById(id).addEventListener('input', calculateScore);
+        document.getElementById(id).addEventListener('change', calculateScore);
+      });
+
+    document.querySelectorAll('.fu-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.getAttribute('data-preset');
+        if (p === 'ex1') {
+          document.getElementById('calc-role').value = 'nondealer';
+          document.getElementById('calc-win').value = 'ron';
+          document.getElementById('calc-open').value = 'closed';
+          document.getElementById('calc-han').value = 2;
+          document.getElementById('calc-special').value = 'standard';
+          document.getElementById('meld-1').value = '0';
+          document.getElementById('meld-2').value = '0';
+          document.getElementById('meld-3').value = '0';
+          document.getElementById('meld-4').value = '8';
+          document.getElementById('calc-pair').value = '0';
+          document.getElementById('calc-wait').value = '0';
+        } else if (p === 'ex2') {
+          document.getElementById('calc-role').value = 'nondealer';
+          document.getElementById('calc-win').value = 'ron';
+          document.getElementById('calc-open').value = 'open';
+          document.getElementById('calc-han').value = 1;
+          document.getElementById('calc-special').value = 'standard';
+          document.getElementById('meld-1').value = '2';
+          document.getElementById('meld-2').value = '0';
+          document.getElementById('meld-3').value = '0';
+          document.getElementById('meld-4').value = '0';
+          document.getElementById('calc-pair').value = '0';
+          document.getElementById('calc-wait').value = '2';
+        } else if (p === 'ex3') {
+          document.getElementById('calc-role').value = 'nondealer';
+          document.getElementById('calc-win').value = 'tsumo';
+          document.getElementById('calc-open').value = 'closed';
+          document.getElementById('calc-han').value = 2;
+          document.getElementById('calc-special').value = 'pinfu-tsumo';
+          document.getElementById('meld-1').value = '0';
+          document.getElementById('meld-2').value = '0';
+          document.getElementById('meld-3').value = '0';
+          document.getElementById('meld-4').value = '0';
+          document.getElementById('calc-pair').value = '0';
+          document.getElementById('calc-wait').value = '0';
+        }
+        calculateScore();
+      });
+    });
+    // Start with Meld 4 as a simple closed triplet, so the first example shows 20+10+4=34 -> 40 fu
+    document.getElementById('meld-4').value = '4';
+    calculateScore();
+
+    // ==================== SECTION 6: NOTEN BAPPU ====================
+    function updateNoten() {
+      const chks = Array.from(document.querySelectorAll('.tenpai-chk'));
+      const tenpai = chks.filter(c => c.checked).map(c => c.getAttribute('data-seat'));
+      const noten = chks.filter(c => !c.checked).map(c => c.getAttribute('data-seat'));
+      const eastTenpai = tenpai.includes('East');
+      const res = document.getElementById('noten-result');
+
+      let transfer = '';
+      if (tenpai.length === 0 || tenpai.length === 4) {
+        transfer = '<strong>0 pts exchanged</strong> (all players same state).';
+      } else {
+        const gain = 3000 / tenpai.length;
+        const loss = 3000 / noten.length;
+        transfer = `<strong>${tenpai.join(', ')}</strong> receive <strong>+${gain.toLocaleString()}</strong> each; <strong>${noten.join(', ')}</strong> pay <strong>&minus;${loss.toLocaleString()}</strong> each.`;
+      }
+      const rot = eastTenpai
+        ? 'East is Tenpai &rarr; <strong>Renchan (East repeats)</strong> + 1 honba.'
+        : 'East is Noten &rarr; <strong>Deal passes to South</strong> + 1 honba.';
+      res.innerHTML = `<div>${transfer}</div><div class="mt-1 text-emerald-800">${rot}</div>`;
+    }
+    document.querySelectorAll('.tenpai-chk').forEach(c => c.addEventListener('change', updateNoten));
+    updateNoten();
+
+    // ==================== SECTION 7: MULTIPLE RON ====================
+    function updateMultiRon() {
+      const winners = Array.from(document.querySelectorAll('.mron-chk')).filter(c => c.checked).map(c => c.getAttribute('data-seat'));
+      const el = document.getElementById('mron-result');
+      if (winners.length === 0) {
+        el.innerHTML = 'Select at least one caller above.';
+      } else if (winners.length === 1) {
+        el.innerHTML = `<strong>${winners[0]}</strong> wins by Ron and collects full hand value + all Riichi sticks + Honba.`;
+      } else if (winners.length === 2) {
+        el.innerHTML = `<strong>Double Ron (${winners.join(' &amp; ')}):</strong> East pays full hand value to <em>each</em> winner. <strong>${winners[0]}</strong> (closest counter-clockwise to East) collects any Riichi sticks and Honba bonus.` +
+          `<div class="mt-1 text-slate-500">With head bump (<em>atamahane</em>), only <strong>${winners[0]}</strong> wins.</div>`;
+      } else {
+        el.innerHTML = `<strong>Triple Ron:</strong> under most rules this is <strong>Sanchahou</strong>, an abortive draw. Nobody pays, riichi sticks stay on the table, and East keeps the deal with 1 more honba.` +
+          `<div class="mt-1 text-slate-500">If your table allows triple Ron, East pays each of South, West and North, and <strong>South</strong> (closest) collects the sticks and honba. With head bump, only South wins.</div>`;
+      }
+    }
+    document.querySelectorAll('.mron-chk').forEach(c => c.addEventListener('change', updateMultiRon));
+    updateMultiRon();
+
+    // ==================== SECTION 8: SANMA CALCULATORS ====================
+    function updateSanmaTsumo() {
+      const role = document.getElementById('sanma-role').value;
+      const tier = document.getElementById('sanma-tier').value;
+      const baseMap = { mangan: 2000, haneman: 3000, baiman: 4000, sanbaiman: 6000, yakuman: 8000 };
+      const base = baseMap[tier];
+      const out = document.getElementById('sanma-tsumo-out');
+      if (role === 'dealer') {
+        const each = base * 2;
+        out.innerHTML = `<div class="text-base font-bold mono">${each.toLocaleString()} all (${(each * 2).toLocaleString()} total)</div>
+          <div class="text-emerald-200">Each of the 2 non-dealers pays ${each.toLocaleString()} pts (vs ${(each * 3).toLocaleString()} in 4-player).</div>`;
+      } else {
+        const ko = base;
+        const oya = base * 2;
+        out.innerHTML = `<div class="text-base font-bold mono">${ko.toLocaleString()} / ${oya.toLocaleString()} (${(ko + oya).toLocaleString()} total)</div>
+          <div class="text-emerald-200">Non-dealer pays ${ko.toLocaleString()}, Dealer pays ${oya.toLocaleString()} (vs ${(ko * 2 + oya).toLocaleString()} in 4-player).</div>`;
+      }
+    }
+    document.getElementById('sanma-role').addEventListener('change', updateSanmaTsumo);
+    document.getElementById('sanma-tier').addEventListener('change', updateSanmaTsumo);
+    updateSanmaTsumo();
+
+    function updateSanmaNoten() {
+      const chks = Array.from(document.querySelectorAll('.sanma-tenpai-chk'));
+      const tenpai = chks.filter(c => c.checked).map(c => c.getAttribute('data-seat'));
+      const noten = chks.filter(c => !c.checked).map(c => c.getAttribute('data-seat'));
+      const out = document.getElementById('sanma-noten-out');
+      let msg = '';
+      if (tenpai.length === 0 || tenpai.length === 3) {
+        msg = '<strong>0 pts exchanged</strong> (all 3 players have the same state).';
+      } else if (tenpai.length === 1) {
+        msg = `<strong>${tenpai[0]}</strong> receives <strong>+2,000</strong>; <strong>${noten.join(' &amp; ')}</strong> pay <strong>&minus;1,000</strong> each.`;
+      } else {
+        msg = `<strong>${tenpai.join(' &amp; ')}</strong> receive <strong>+1,000</strong> each; <strong>${noten[0]}</strong> pays <strong>&minus;2,000</strong>.`;
+      }
+      const rot = tenpai.includes('East')
+        ? 'East is Tenpai &rarr; <strong>Renchan (East repeats)</strong> + 1 honba.'
+        : 'East is Noten &rarr; <strong>Deal passes to South</strong> + 1 honba.';
+      out.innerHTML = `<div>${msg}</div><div class="mt-1 text-emerald-800">${rot}</div>`;
+    }
+    document.querySelectorAll('.sanma-tenpai-chk').forEach(c => c.addEventListener('change', updateSanmaNoten));
+    updateSanmaNoten();
+
+    // ==================== PAGER, GLOSSARY SEARCH & DORA CONVERTER ====================
+    document.getElementById('btn-prev-sec').addEventListener('click', () => {
+      const cur = document.querySelector('.tab-panel.active')?.id.replace('tab-', '') || 'setup';
+      const idx = tabOrder.indexOf(cur);
+      if (idx > 0) {
+        switchTab(tabOrder[idx - 1]);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+    document.getElementById('btn-next-sec').addEventListener('click', () => {
+      const cur = document.querySelector('.tab-panel.active')?.id.replace('tab-', '') || 'setup';
+      const idx = tabOrder.indexOf(cur);
+      if (idx < tabOrder.length - 1) {
+        switchTab(tabOrder[idx + 1]);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+    updatePager('setup');
+
+    document.getElementById('glossary-search').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      let vis = 0;
+      document.querySelectorAll('#tab-glossary [id^="def-"]').forEach(card => {
+        const txt = card.textContent.toLowerCase();
+        const show = (!q || txt.includes(q));
+        card.style.display = show ? '' : 'none';
+        if (show) vis++;
+      });
+      const gEmpty = document.getElementById('glossary-empty');
+      if (gEmpty) gEmpty.classList.toggle('hidden', vis > 0);
+    });
+
+    const doraMap = { '1p': '2p', '5p': '6p', '9p': '1p (wraps 9 → 1)', 'E': 'South Wind (E → S → W → N)', 'N': 'East Wind (wraps N → E)', 'Wh': 'Green Dragon (Wh → Gr → Rd)', 'Rd': 'White Dragon (wraps Rd → Wh)' };
+    document.getElementById('dora-ind-sel').addEventListener('change', (e) => {
+      document.getElementById('dora-ind-out').innerHTML = '&rarr; Dora is <strong>' + doraMap[e.target.value] + '</strong>';
+    });
+  </script>
+</body>
+</html>

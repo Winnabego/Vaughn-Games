@@ -78,3 +78,18 @@ npx tailwindcss@3.4.17 --content mahjong/index.html -i mahjong/tailwind.in.css -
 ```
 
 Dark mode for the guide is in the page's own `<style>` block, which remaps the light Tailwind colours.
+
+## Family link
+
+The whole site (pages, games and the scores API) is family only, through `functions/_middleware.js`. Opening
+`https://games.thevaughnlab.com/?family=<code>` once saves the code in a cookie for a year; without it, visitors get a
+"family only" page with a box to paste the link into (iPhone home-screen icons keep their own cookies, so they may need it).
+Icons and app manifests stay open so home-screen icons look right.
+
+The code itself is not in this repository, only its SHA-256 fingerprint (`FAMILY_CODE_SHA256`). To change it, pick a new
+code (lowercase letters, numbers and dashes, at least 20 characters), put the fingerprint of `vaughn-games:<code>` in that
+constant, and send everyone the new link:
+
+```
+printf 'vaughn-games:%s' 'your-new-code' | sha256sum
+```

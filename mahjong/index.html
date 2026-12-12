@@ -390,7 +390,9 @@
     <div id="print-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-slate-800 space-y-2 no-print">
       <div><strong>Full guide:</strong> all 9 sections are shown below, ready to print.</div>
       <div id="print-tip" class="text-xs text-slate-700">No print window? Use your browser's menu instead: on iPhone, tap <strong>Share</strong> and then <strong>Print</strong> (or <strong>Save to Files</strong> for a PDF). If you opened this from a home-screen icon, open the guide in Safari first, since home-screen apps can't print.</div>
+      <div id="print-app" class="hidden text-xs text-slate-700"><strong>You're in the home-screen app, which can't print.</strong> Tap <strong>Open printable copy</strong>: it opens in a browser view, where <strong>Share</strong> and then <strong>Print</strong> (or <strong>Save to Files</strong>) works.</div>
       <div class="flex flex-wrap gap-2 pt-1">
+        <a id="btn-open-printable" href="/mahjong/?print=1" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold transition">Open printable copy</a>
         <button id="btn-print-again" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold transition">Print</button>
         <button id="btn-exit-print" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-emerald-900 text-xs font-semibold hover:bg-emerald-100 transition">Back to Sections</button>
       </div>
@@ -1374,13 +1376,36 @@
     function tryPrint() {
       try { window.print(); } catch (err) { /* the banner explains the other way */ }
     }
-    function showFullGuide() {
+    // Opened from a home-screen icon: iPhone doesn't let these print at all.
+    const inHomeScreenApp = window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+    function showFullGuide(autoPrint) {
       document.body.classList.add('full-guide');
       document.getElementById('print-banner').classList.remove('hidden');
       window.scrollTo({ top: 0 });
-      setTimeout(tryPrint, 300);
+      if (inHomeScreenApp) {
+        ['print-app', 'btn-open-printable'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+        ['print-tip', 'btn-print-again'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        preparePrintableLink();
+        return;
+      }
+      if (autoPrint !== false) setTimeout(tryPrint, 300);
     }
-    document.getElementById('btn-print').addEventListener('click', showFullGuide);
+    // The printable copy opens outside the app, which has its own cookies, so its link carries the family code
+    // (fetched from the site, which only gives it to family). ?print=1 opens it straight in the full-guide view.
+    function preparePrintableLink() {
+      fetch('/api/family-link', { cache: 'no-store' })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(d => {
+          const url = new URL(d.link);
+          url.pathname = '/mahjong/';
+          url.searchParams.set('print', '1');
+          document.getElementById('btn-open-printable').href = url.toString();
+        })
+        .catch(() => {});
+    }
+    document.getElementById('btn-print').addEventListener('click', () => showFullGuide());
+    if (new URLSearchParams(location.search).has('print')) showFullGuide(false);
     document.getElementById('btn-print-again').addEventListener('click', tryPrint);
     document.getElementById('btn-exit-print').addEventListener('click', () => {
       document.body.classList.remove('full-guide');

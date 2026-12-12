@@ -103,3 +103,11 @@ printf 'vaughn-games:%s' 'your-new-code' | sha256sum
 sheet, because iPhone home-screen apps can't print a page themselves. After changing the guide, make it again: serve
 the repo (`python3 -m http.server 8790`) and save `http://localhost:8790/mahjong/` as a Letter-size PDF with
 backgrounds, for example with Playwright's `page.pdf({ path: 'mahjong/guide.pdf', format: 'Letter', printBackground: true })`. Fire a `beforeprint` event on the page first, so the Setup board shows the finished deal, as it does when someone prints from the browser.
+
+## Craps inside the games app
+
+`games.thevaughnlab.com/craps/` serves the Craps game from its own site, `craps.thevaughnlab.com`, through
+`functions/craps/[[path]].js`. Because it's on the games site, the home-screen app shows it full-screen instead of
+in an in-app browser, and the family link covers it. It relies on Craps being built with relative paths
+(`base: './'` in the Crapless-Craps `vite.config.ts`). Its play-money wallet is saved per site, so it is separate
+from the one at `craps.thevaughnlab.com`.

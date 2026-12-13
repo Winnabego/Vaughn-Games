@@ -111,3 +111,11 @@ backgrounds, for example with Playwright's `page.pdf({ path: 'mahjong/guide.pdf'
 in an in-app browser, and the family link covers it. It relies on Craps being built with relative paths
 (`base: './'` in the Crapless-Craps `vite.config.ts`). Its play-money wallet is saved per site, so it is separate
 from the one at `craps.thevaughnlab.com`.
+
+## Go inside the games app
+
+`games.thevaughnlab.com/go/` serves the Go game from its own site, `go.thevaughnlab.com`, through
+`functions/go/[[path]].js`, the same way as Craps. Go also needs POST requests (the coach, saved progress) and its
+online-play WebSocket passed through, and the proxy sets the Origin header to the Go site because Go's server refuses
+requests from other sites. It relies on the Go repo building with relative paths (`base: './'`) and calling `api/...`
+and `ws` relative to the page. Both addresses share the same online rooms; saved progress is per site.

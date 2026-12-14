@@ -20,6 +20,7 @@ const GAMES = {
   'minefield-medium': { minScore: 30, maxScore: 36000, levels: false, lowerFirst: true },
   'minefield-hard': { minScore: 60, maxScore: 36000, levels: false, lowerFirst: true },
   // Yacht: one list for each way of playing.
+  'brick-smash': { maxScore: 5000000, levels: 99 },
   yacht: { maxScore: 1575, levels: false },
   'yacht-doubles': { maxScore: 3000, levels: false },
   // Craps: one session (sit down to cash out), scored as money won or lost as a percent of the money put in,

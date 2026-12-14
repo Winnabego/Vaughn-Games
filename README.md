@@ -12,6 +12,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `index.html` | The home page that lists the games |
 | `snake/` | Snake |
 | `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
+| `brick-smash/` | Brick Smash: bounce the ball, smash the bricks, catch the power-up capsules; 12 levels that repeat faster |
 | `minefield/` | Minefield: clear the board without digging up a mine; family best times per size |
 | `yacht/` | Yacht, the five-dice game, with a First-roll doubles mode; family top 10 for each mode |
 | `mahjong/` | Riichi Mahjong guide: table setup, calls, riichi, yaku, a fu and score calculator, 3-player rules and a glossary |
@@ -55,7 +56,7 @@ GitHub publishes the site: `.github/workflows/deploy.yml` sends it to Cloudflare
 
 ## Family high scores (one-time setup)
 
-Snake, Squeak Attack, Minefield and Yacht share a family top 10 through `functions/api/scores/[game].js`, which keeps the lists in
+Snake, Squeak Attack, Brick Smash, Minefield, Yacht and Craps (best sessions) share a family top 10 through `functions/api/scores/[game].js`, which keeps the lists in
 Cloudflare Workers KV. Until the steps below are done the games work as before, with only each phone's own best
 scores.
 
@@ -65,7 +66,7 @@ scores.
 3. **Actions** tab -> **Deploy to Cloudflare Pages** -> **Run workflow** (a binding only reaches deploys made after it).
 
 To try it on your computer: `npx wrangler pages dev . --kv SCORES` in this folder, then open http://localhost:8788.
-To wipe a game's list, delete its key in that KV namespace: `top:snake`, `top:squeak-attack`, `top:minefield-easy`
+To wipe a game's list, delete its key in that KV namespace: `top:snake`, `top:squeak-attack`, `top:brick-smash`, `top:craps`, `top:minefield-easy`
 (or `-medium`, `-hard`), `top:yacht` or `top:yacht-doubles`.
 
 ## Mahjong guide styles

@@ -121,6 +121,13 @@
     .touch .keys-hint { display: none; }
     .touch-hint { display: none; }
     .touch .touch-hint { display: inline; }
+
+    /* iOS 26 colors the top of the screen from a pinned header with a solid background; without one it hazes the top. */
+    html { background-color: var(--bg); }
+    header {
+      position: sticky; top: 0; z-index: 30; background: var(--bg);
+      margin: calc(-6px - env(safe-area-inset-top)) -12px 0; padding: calc(6px + env(safe-area-inset-top)) 12px 0;
+    }
   </style>
 </head>
 <body>

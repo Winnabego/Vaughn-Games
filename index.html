@@ -40,7 +40,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(120% 60% at 50% 0%, var(--bg2), var(--bg) 70%) no-repeat;
+      background: linear-gradient(180deg, var(--bg2) 0, var(--bg2) 96px, var(--bg) 420px) no-repeat var(--bg);
       color: var(--text);
       font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -50,7 +50,12 @@
       margin: 0 auto;
       padding: calc(24px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
     }
-    header { display: flex; align-items: center; gap: 12px; margin: 4px 4px 22px; }
+    /* iOS 26 colors the top of the screen from a pinned header with a solid background; without one it hazes the top. */
+    html { background-color: var(--bg2); }
+    header {
+      display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; background: var(--bg2);
+      margin: calc(-24px - env(safe-area-inset-top)) -16px 14px; padding: calc(28px + env(safe-area-inset-top)) 20px 8px;
+    }
     header img { width: 44px; height: 44px; border-radius: 11px; box-shadow: var(--shadow); }
     h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
     .board {

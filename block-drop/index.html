@@ -87,6 +87,13 @@
     .pad button.on { background: var(--line); }
     .hint { text-align: center; color: var(--muted); font-size: 13px; margin: 0; }
     .touch .hint { display: none; }
+
+    /* iOS 26 colors the top of the screen from a pinned header with a solid background; without one it hazes the top. */
+    html { background-color: var(--bg); }
+    header {
+      position: sticky; top: 0; z-index: 30; background: var(--bg);
+      margin: calc(-6px - env(safe-area-inset-top)) -12px 0; padding: calc(6px + env(safe-area-inset-top)) 12px 0;
+    }
   </style>
 </head>
 <body>

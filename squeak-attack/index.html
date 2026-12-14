@@ -33,6 +33,12 @@
       gap: 10px;
       padding: calc(6px + env(safe-area-inset-top)) 4px calc(8px + env(safe-area-inset-bottom));
     }
+    /* iOS 26 colors the top of the screen from a pinned bar with a solid background; without one it hazes the top. */
+    html { background-color: #008080; }
+    .topcap {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: #008080;
+      height: calc(6px + env(safe-area-inset-top));
+    }
     .raised {
       background: var(--face);
       border: 2px solid;
@@ -138,6 +144,7 @@
 </head>
 <body>
   <div class="page">
+    <div class="topcap" aria-hidden="true"></div>
     <div class="win raised" id="win">
       <div class="title">
         <canvas id="ticon" width="16" height="16"></canvas>

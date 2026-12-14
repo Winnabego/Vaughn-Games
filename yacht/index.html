@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Yacht</title>
-  <meta name="theme-color" content="#1a8a5f">
+  <meta name="theme-color" content="#136d4a">
   <link rel="manifest" href="/yacht/manifest.webmanifest">
   <link rel="icon" href="/yacht/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/yacht/icon-180.png">
@@ -19,10 +19,9 @@
     html, body { height: 100%; }
     body {
       margin: 0; color: var(--text);
-      background:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"),
-        radial-gradient(ellipse 120% 70% at 50% 0%, #1a8a5f, var(--felt) 50%, var(--felt-dark) 100%);
-      background-attachment: fixed;
+      --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+      background-color: #136d4a;
+      background-image: var(--noise), linear-gradient(180deg, #136d4a 0, #136d4a 64px, #0f5b3f 55%, #0b4631 100%);
       font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none;
       -webkit-user-select: none; user-select: none;
     }
@@ -164,6 +163,13 @@
       .roll { padding: 11px 24px; } .hint { display: none; }
     }
     @media (max-width: 360px) { .die { width: 48px; height: 48px; padding: 6px; } .die i { width: 8px; height: 8px; } .dice { gap: 7px; } .box { font-size: 13px; padding: 5px 5px 5px 6px; } .mini { display: none; } }
+
+    /* iOS 26 colors the top of the screen from a pinned header with a solid background; without one it hazes the top. */
+    html { background-color: #136d4a; }
+    header {
+      position: sticky; top: 0; z-index: 30; background: var(--noise), #136d4a;
+      margin: calc(-6px - env(safe-area-inset-top)) -12px 0; padding: calc(6px + env(safe-area-inset-top)) 12px 0;
+    }
   </style>
 </head>
 <body>

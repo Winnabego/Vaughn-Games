@@ -1,7 +1,7 @@
 // Family high scores, shared by every phone.
 //
 //   GET  /api/scores/snake            -> { scores: [{ name, score, level, at }, ...] }   (best first, top 10)
-//   POST /api/scores/snake  { name, score, level? }  -> { scores, rank }   (rank is 1-10, or null if it didn't make the list)
+//   POST /api/scores/snake  { name, score, level? }   (craps also sends buyIn, cashout, table)  -> { scores, rank }   (rank is 1-10, or null if it didn't make the list)
 //
 // Most games keep the highest scores. A game marked lowerFirst (Minefield's times, in tenths of a second) keeps the lowest.
 //
@@ -22,6 +22,10 @@ const GAMES = {
   // Yacht: one list for each way of playing.
   yacht: { maxScore: 1575, levels: false },
   'yacht-doubles': { maxScore: 3000, levels: false },
+  // Craps: one session (sit down to cash out), scored as money won or lost as a percent of the money put in,
+  // in tenths of a percent (853 = +85.3%; -1000 = lost it all). Each entry also keeps the dollars, which must
+  // agree with the percent.
+  craps: { minScore: -1000, maxScore: 100000, levels: false, session: true },
 };
 
 const json = (body, status = 200) =>
@@ -74,13 +78,24 @@ export async function onRequest({ request, env, params }) {
   const name = cleanName(body.name);
   const score = Number(body.score);
   if (!name) return json({ error: 'Type a name.' }, 400);
-  if (!Number.isInteger(score) || score < (rules.minScore || 1) || score > rules.maxScore) return json({ error: 'That score is not possible.' }, 400);
+  if (!Number.isInteger(score) || score < (rules.minScore ?? 1) || score > rules.maxScore) return json({ error: 'That score is not possible.' }, 400);
 
   const entry = { name, score, at: new Date().toISOString() };
   if (rules.levels) {
     const level = Number(body.level);
     if (!Number.isInteger(level) || level < 1 || level > rules.levels) return json({ error: 'That level is not possible.' }, 400);
     entry.level = level;
+  }
+
+  if (rules.session) {
+    const buyIn = Math.round(Number(body.buyIn) * 100) / 100;
+    const cashout = Math.round(Number(body.cashout) * 100) / 100;
+    if (!(buyIn >= 1 && buyIn <= 10000000) || !(cashout >= 0 && cashout <= 1000000000)) return json({ error: 'Those amounts are not possible.' }, 400);
+    if (Math.abs(Math.round(((cashout - buyIn) / buyIn) * 1000) - score) > 1) return json({ error: 'The percent does not match the amounts.' }, 400);
+    entry.buyIn = buyIn;
+    entry.cashout = cashout;
+    const table = String(body.table ?? '').replace(/[^\p{L}\p{N} $.,·/'&+\-–—]/gu, '').trim().slice(0, 40);
+    if (table) entry.table = table;
   }
 
   const list = await readList(env, game);

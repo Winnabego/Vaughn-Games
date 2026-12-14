@@ -77,7 +77,7 @@
     }
     .family button { padding: 8px 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; }
     .family .made, .family .chase { color: var(--text); margin: 4px 0 2px; }
-    .pad { display: none; grid-template-columns: repeat(6, 1fr); gap: 6px; touch-action: none; }
+    .pad { display: none; grid-template-columns: repeat(5, 1fr); gap: 6px; touch-action: none; }
     .touch .pad { display: grid; }
     .pad button {
       height: 58px; border: 1px solid var(--line); border-radius: 14px; background: var(--button);
@@ -117,11 +117,11 @@
           <p id="message">Fit the falling blocks together. Fill a whole row and it clears.</p>
           <ul class="howto" id="howto">
             <li class="touch-only">Drag on the board to move. Tap it to turn.</li>
-            <li class="touch-only">Flick down to drop. Flick up to hold a piece.</li>
+            <li class="touch-only">Flick down to drop it all the way.</li>
             <li class="touch-only">Or use the buttons under the board.</li>
             <li class="keys-only">&larr; &rarr; move, &uarr; or X turns, Z turns back</li>
             <li class="keys-only">&darr; drops faster, Space drops all the way</li>
-            <li class="keys-only">C or Shift holds a piece for later. P pauses.</li>
+            <li class="keys-only">P pauses, M turns the sound off.</li>
             <li>Clear 4 rows at once for the big bonus. Every 10 rows the blocks fall faster.</li>
           </ul>
           <button class="go" id="go" type="button">Play</button>
@@ -140,7 +140,6 @@
     </div>
 
     <div class="pad" id="pad">
-      <button type="button" data-act="hold" aria-label="Hold">&#8645;<small>hold</small></button>
       <button type="button" data-act="left" aria-label="Left">&#9664;</button>
       <button type="button" data-act="right" aria-label="Right">&#9654;</button>
       <button type="button" data-act="rotate" aria-label="Turn">&#8635;<small>turn</small></button>
@@ -148,7 +147,7 @@
       <button type="button" data-act="hard" aria-label="Drop">&#10515;<small>drop</small></button>
     </div>
 
-    <p class="hint">&larr; &rarr; move &middot; &uarr;/X turn &middot; Z turn back &middot; &darr; faster &middot; Space drop &middot; C hold &middot; P pause &middot; M sound</p>
+    <p class="hint">&larr; &rarr; move &middot; &uarr;/X turn &middot; Z turn back &middot; &darr; faster &middot; Space drop &middot; P pause &middot; M sound</p>
   </div>
 
   <script>
@@ -200,7 +199,7 @@
 
     // ---------- State ----------
     var state = 'title'; // title | playing | paused | over
-    var grid, piece, bag, queue, hold, holdUsed, score, lines, level, fallAcc, lockT, resets, clearing, popups;
+    var grid, piece, bag, queue, score, lines, level, fallAcc, lockT, resets, clearing, popups;
 
     function emptyGrid() {
       var g = [];
@@ -220,7 +219,7 @@
     function newGame() {
       grid = emptyGrid(); bag = []; queue = [];
       for (var i = 0; i < 3; i++) queue.push(nextKind());
-      hold = null; holdUsed = false; score = 0; lines = 0; level = 1; clearing = null; popups = [];
+      score = 0; lines = 0; level = 1; clearing = null; popups = [];
       state = 'playing';
       hideOverlay();
       spawn();
@@ -284,14 +283,6 @@
       tone(160, 0.08, 'square', 0.05);
       lock();
     }
-    function doHold() {
-      if (!piece || clearing || holdUsed) return;
-      var k = piece.kind;
-      holdUsed = true;
-      if (hold) { var h = hold; hold = k; spawn(h); }
-      else { hold = k; spawn(); }
-      tone(600, 0.05, 'triangle', 0.04, 400);
-    }
     function ghostY() {
       var y = piece.y;
       while (!collides(piece.m, piece.x, y + 1)) y++;
@@ -307,7 +298,6 @@
         if (gy >= 0) grid[gy][piece.x + c] = piece.kind;
       }
       piece = null;
-      holdUsed = false;
       if (above) { gameOver(); return; }   // the whole piece stopped above the top
       var full = [];
       for (var y = 0; y < ROWS + HIDDEN; y++) if (grid[y].every(function (v) { return v; })) full.push(y);
@@ -375,7 +365,6 @@
       else if (act === 'rotate') rotate(1);
       else if (act === 'rotateBack') rotate(-1);
       else if (act === 'hard') hardDrop();
-      else if (act === 'hold') doHold();
       if (act === 'left' || act === 'right' || act === 'soft') held[act] = act === 'soft' ? 60 : REPEAT_DELAY;
     }
     function release(act) { delete held[act]; }
@@ -392,7 +381,7 @@
 
     var KEYMAP = {
       ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'soft', ArrowUp: 'rotate', x: 'rotate', X: 'rotate',
-      z: 'rotateBack', Z: 'rotateBack', Control: 'rotateBack', ' ': 'hard', c: 'hold', C: 'hold', Shift: 'hold'
+      z: 'rotateBack', Z: 'rotateBack', Control: 'rotateBack', ' ': 'hard'
     };
     document.addEventListener('keydown', function (e) {
       if (e.target && e.target.tagName === 'INPUT') return;
@@ -423,7 +412,7 @@
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
 
-    // Gestures on the board: drag to move, tap to turn, flick down to drop, flick up to hold
+    // Gestures on the board: drag to move, tap to turn, flick down to drop
     var touch = null;
     canvas.addEventListener('pointerdown', function (e) {
       if (state !== 'playing') return;
@@ -451,7 +440,6 @@
       if (s.length >= 2) v = (s[s.length - 1].y - s[0].y) / Math.max(1, s[s.length - 1].t - s[0].t); // px per ms
       if (!t.moved && dt < 300) rotate(1);
       else if (dy > 40 && v > 0.6 && Math.abs(dy) > Math.abs(dx)) hardDrop();
-      else if (dy < -50 && Math.abs(dy) > Math.abs(dx) * 1.5) doHold();
     }
     canvas.addEventListener('pointerup', endTouch);
     canvas.addEventListener('pointercancel', endTouch);
@@ -564,18 +552,16 @@
       for (var y = 1; y < ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * CELL + 0.5); ctx.lineTo(bw, y * CELL + 0.5); ctx.stroke(); }
 
       var sx = bw + GAPX;
-      panel(sx, 0, SIDE, 82, 'HOLD');
-      panel(sx, 92, SIDE, 206, 'NEXT');
+      panel(sx, 0, SIDE, 206, 'NEXT');
       if (!grid) return;
 
-      if (hold) miniPiece(hold, sx + SIDE / 2, 48, 16, holdUsed);
-      queue.slice(0, 3).forEach(function (k, i) { miniPiece(k, sx + SIDE / 2, 92 + 46 + i * 58, i === 0 ? 17 : 13); });
+      queue.slice(0, 3).forEach(function (k, i) { miniPiece(k, sx + SIDE / 2, 46 + i * 58, i === 0 ? 17 : 13); });
 
       // stats under the panels
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       var info = [['BEST', String(Math.max(best, score))], ['SPEED', 'Lvl ' + level], ['NEXT LVL', (10 - (lines % 10)) + ' rows']];
       info.forEach(function (it, i) {
-        var yy = 312 + i * 40;
+        var yy = 222 + i * 44;
         ctx.fillStyle = '#98a0bb'; ctx.font = '700 10px system-ui, sans-serif'; ctx.fillText(it[0], sx + 6, yy);
         ctx.fillStyle = '#eef0f7'; ctx.font = '800 15px system-ui, sans-serif'; ctx.fillText(it[1], sx + 6, yy + 13);
       });
@@ -711,7 +697,7 @@
 
     // For automated checks only
     if (location.hash === '#test') window.__drop = {
-      get s() { return { state: state, piece: piece, grid: grid, score: score, lines: lines, level: level, hold: hold, queue: queue, clearing: clearing }; },
+      get s() { return { state: state, piece: piece, grid: grid, score: score, lines: lines, level: level, queue: queue, clearing: clearing }; },
       press: press, release: release,
       fill: function (rows, gapCol) { for (var r = ROWS + HIDDEN - rows; r < ROWS + HIDDEN; r++) for (var c = 0; c < COLS; c++) grid[r][c] = c === gapCol ? null : 'O'; },
       setPiece: function (k) { spawn(k); }

@@ -13,7 +13,7 @@ live in about a minute. It has nothing to do with the home server: the games kee
 | `snake/` | Snake |
 | `squeak-attack/` | Squeak Attack, the cat-and-mouse crate-pushing game |
 | `brick-smash/` | Brick Smash: bounce the ball, smash the bricks, catch the power-up capsules; 12 levels that repeat faster |
-| `block-drop/` | Block Drop: the falling-blocks puzzle, with next pieces, a ghost piece, touch gestures, and blocks that drop all the way after a clear (chain clears) |
+| `block-drop/` | Block Drop: the falling-blocks puzzle, with next pieces, a ghost piece, touch gestures, and loose pieces that drop after a clear (chain clears, like a cascade mode) |
 | `minefield/` | Minefield: clear the board without digging up a mine; family best times per size |
 | `yacht/` | Yacht, the five-dice game, with a First-roll doubles mode; family top 10 for each mode |
 | `mahjong/` | Riichi Mahjong guide: table setup, calls, riichi, yaku, a fu and score calculator, 3-player rules and a glossary |

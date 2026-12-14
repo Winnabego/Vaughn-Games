@@ -122,7 +122,7 @@
             <li class="keys-only">&larr; &rarr; move, &uarr; or X turns, Z turns back</li>
             <li class="keys-only">&darr; drops faster, Space drops all the way</li>
             <li class="keys-only">P pauses, M turns the sound off.</li>
-            <li>After a clear, blocks drop all the way down. If that fills another row, it clears too: a chain, worth double, then triple&hellip;</li>
+            <li>After a clear, loose pieces drop until they land. If that fills another row, it clears too: a chain, worth double, then triple&hellip;</li>
             <li>Clear 4 rows at once for the big bonus. Every 10 rows the blocks fall faster.</li>
           </ul>
           <button class="go" id="go" type="button">Play</button>
@@ -200,7 +200,7 @@
 
     // ---------- State ----------
     var state = 'title'; // title | playing | paused | over
-    var settling = null;
+    var settling = null, owner, pieceId = 0;   // owner[y][x]: which dropped piece each block came from
     var grid, piece, bag, queue, score, lines, level, fallAcc, lockT, resets, clearing, popups;
 
     function emptyGrid() {
@@ -219,7 +219,7 @@
     function fallMs() { return Math.max(40, 800 * Math.pow(0.84, level - 1)); }
 
     function newGame() {
-      grid = emptyGrid(); bag = []; queue = [];
+      grid = emptyGrid(); owner = emptyGrid(); bag = []; queue = [];
       for (var i = 0; i < 3; i++) queue.push(nextKind());
       score = 0; settling = null; lines = 0; level = 1; clearing = null; popups = [];
       state = 'playing';
@@ -297,9 +297,9 @@
         if (!m[r][c]) continue;
         var gy = piece.y + r;
         if (gy >= HIDDEN) above = false;
-        if (gy >= 0) grid[gy][piece.x + c] = piece.kind;
+        if (gy >= 0) { grid[gy][piece.x + c] = piece.kind; owner[gy][piece.x + c] = pieceId; }
       }
-      piece = null;
+      piece = null; pieceId++;
       if (above) { gameOver(); return; }   // the whole piece stopped above the top
       if (!startClears(1)) { tone(200, 0.04, 'square', 0.03); spawn(); }
       updateHud();
@@ -321,25 +321,64 @@
       return true;
     }
 
-    // After a clear, every block drops straight down its column until it lands on something.
+    // After a clear, what is left of each piece falls as one unit until it lands on something.
+    // A piece the clear cut in two falls as two parts. Holes under a piece that is still resting on something stay.
     function finishClear() {
       var rows = clearing.rows, chain = clearing.chain;
-      rows.forEach(function (y) { grid[y] = new Array(COLS).fill(null); });
+      rows.forEach(function (y) { grid[y] = new Array(COLS).fill(null); owner[y] = new Array(COLS).fill(null); });
       var before = level;
       lines += rows.length;
       level = 1 + Math.floor(lines / 10);
       if (level > before) { popups.push({ text: 'Level ' + level + '!', t: 1.4 }); tone(392, 0.1, 'triangle', 0.06, 784); }
       clearing = null;
-      var moves = [], far = 0;
-      for (var c = 0; c < COLS; c++) {
-        var land = ROWS + HIDDEN - 1;
-        for (var y = ROWS + HIDDEN - 1; y >= 0; y--) {
-          var k = grid[y][c];
-          if (!k) continue;
-          if (land !== y) { grid[land][c] = k; grid[y][c] = null; moves.push({ x: c, from: y, to: land, kind: k }); far = Math.max(far, land - y); }
-          land--;
+
+      // Group the blocks: touching blocks from the same piece stay together.
+      var N = ROWS + HIDDEN, seen = {}, groups = [];
+      for (var y = 0; y < N; y++) for (var x = 0; x < COLS; x++) {
+        if (!grid[y][x] || seen[y + ',' + x]) continue;
+        var g = { cells: [], drop: 0 }, stack = [[y, x]], id = owner[y][x];
+        seen[y + ',' + x] = true;
+        while (stack.length) {
+          var p = stack.pop(); g.cells.push({ y: p[0], x: p[1], kind: grid[p[0]][p[1]], id: owner[p[0]][p[1]] });
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+            var ny = p[0] + d[0], nx = p[1] + d[1];
+            if (ny < 0 || ny >= N || nx < 0 || nx >= COLS || seen[ny + ',' + nx] || !grid[ny][nx] || owner[ny][nx] !== id) return;
+            seen[ny + ',' + nx] = true; stack.push([ny, nx]);
+          });
         }
+        groups.push(g);
       }
+      // Let groups fall one row at a time, lowest first, until none can move.
+      var where = {};   // "y,x" -> group, for the blocks' current spots
+      groups.forEach(function (g) { g.cells.forEach(function (c) { where[c.y + ',' + c.x] = g; }); });
+      var moved = true;
+      while (moved) {
+        moved = false;
+        groups.sort(function (a, b) { return Math.max.apply(null, b.cells.map(function (c) { return c.y + b.drop; })) - Math.max.apply(null, a.cells.map(function (c) { return c.y + a.drop; })); });
+        groups.forEach(function (g) {
+          var ok = g.cells.every(function (c) {
+            var ny = c.y + g.drop + 1;
+            if (ny >= N) return false;
+            var o = where[ny + ',' + c.x];
+            return !o || o === g;
+          });
+          if (!ok) return;
+          g.cells.forEach(function (c) { delete where[(c.y + g.drop) + ',' + c.x]; });
+          g.drop++;
+          g.cells.forEach(function (c) { where[(c.y + g.drop) + ',' + c.x] = g; });
+          moved = true;
+        });
+      }
+      var moves = [], far = 0;
+      groups.forEach(function (g) { if (g.drop) g.cells.forEach(function (c) { grid[c.y][c.x] = null; owner[c.y][c.x] = null; }); });
+      groups.forEach(function (g) {
+        if (!g.drop) return;
+        far = Math.max(far, g.drop);
+        g.cells.forEach(function (c) {
+          grid[c.y + g.drop][c.x] = c.kind; owner[c.y + g.drop][c.x] = c.id;
+          moves.push({ x: c.x, from: c.y, to: c.y + g.drop, kind: c.kind });
+        });
+      });
       updateHud();
       if (moves.length) {
         var dur = Math.min(0.35, 0.08 + far * 0.03);
@@ -730,9 +769,9 @@
     if (location.hash === '#test') window.__drop = {
       get s() { return { state: state, piece: piece, grid: grid, score: score, lines: lines, level: level, queue: queue, settling: settling, clearing: clearing }; },
       press: press, release: release,
-      setRows: function (rows) { grid = emptyGrid(); rows.forEach(function (s, i) { var y = ROWS + HIDDEN - rows.length + i; for (var c = 0; c < COLS; c++) grid[y][c] = s[c] === '.' ? null : s[c] === 'I' ? 'I' : 'O'; }); },
+      setRows: function (rows) { grid = emptyGrid(); owner = emptyGrid(); rows.forEach(function (s, i) { var y = ROWS + HIDDEN - rows.length + i; for (var c = 0; c < COLS; c++) { if (s[c] === '.') continue; grid[y][c] = s[c] === s[c].toUpperCase() ? 'I' : 'O'; owner[y][c] = s[c]; } }); },
       clearNow: function () { piece = null; return startClears(1); },
-      fill: function (rows, gapCol) { for (var r = ROWS + HIDDEN - rows; r < ROWS + HIDDEN; r++) for (var c = 0; c < COLS; c++) grid[r][c] = c === gapCol ? null : 'O'; },
+      fill: function (rows, gapCol) { for (var r = ROWS + HIDDEN - rows; r < ROWS + HIDDEN; r++) for (var c = 0; c < COLS; c++) { grid[r][c] = c === gapCol ? null : 'O'; owner[r][c] = c === gapCol ? null : 'row' + r; } },
       setPiece: function (k) { spawn(k); }
     };
 

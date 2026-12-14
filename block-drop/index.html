@@ -122,6 +122,7 @@
             <li class="keys-only">&larr; &rarr; move, &uarr; or X turns, Z turns back</li>
             <li class="keys-only">&darr; drops faster, Space drops all the way</li>
             <li class="keys-only">P pauses, M turns the sound off.</li>
+            <li>After a clear, blocks drop all the way down. If that fills another row, it clears too: a chain, worth double, then triple&hellip;</li>
             <li>Clear 4 rows at once for the big bonus. Every 10 rows the blocks fall faster.</li>
           </ul>
           <button class="go" id="go" type="button">Play</button>
@@ -199,6 +200,7 @@
 
     // ---------- State ----------
     var state = 'title'; // title | playing | paused | over
+    var settling = null;
     var grid, piece, bag, queue, score, lines, level, fallAcc, lockT, resets, clearing, popups;
 
     function emptyGrid() {
@@ -219,7 +221,7 @@
     function newGame() {
       grid = emptyGrid(); bag = []; queue = [];
       for (var i = 0; i < 3; i++) queue.push(nextKind());
-      score = 0; lines = 0; level = 1; clearing = null; popups = [];
+      score = 0; settling = null; lines = 0; level = 1; clearing = null; popups = [];
       state = 'playing';
       hideOverlay();
       spawn();
@@ -299,39 +301,61 @@
       }
       piece = null;
       if (above) { gameOver(); return; }   // the whole piece stopped above the top
-      var full = [];
-      for (var y = 0; y < ROWS + HIDDEN; y++) if (grid[y].every(function (v) { return v; })) full.push(y);
-      if (full.length) {
-        clearing = { rows: full, t: 0.22 };
-        var pts = LINE_POINTS[full.length] * level;
-        score += pts;
-        popups.push({ text: (full.length === 4 ? 'BIG CLEAR! ' : '') + '+' + pts, t: 1.1 });
-        if (full.length === 4) { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.12, 'square', 0.05); }, i * 70); }); }
-        else tone(660 + full.length * 80, 0.12, 'square', 0.05);
-      } else {
-        tone(200, 0.04, 'square', 0.03);
-        spawn();
-      }
+      if (!startClears(1)) { tone(200, 0.04, 'square', 0.03); spawn(); }
       updateHud();
     }
 
+    // Clear every full row. chain is 1 for the piece that just landed, 2+ for rows filled by falling blocks.
+    function startClears(chain) {
+      var full = [];
+      for (var y = 0; y < ROWS + HIDDEN; y++) if (grid[y].every(function (v) { return v; })) full.push(y);
+      if (!full.length) return false;
+      clearing = { rows: full, t: 0.22, chain: chain };
+      var pts = LINE_POINTS[full.length] * level * chain;
+      score += pts;
+      popups.push({ text: (chain > 1 ? 'CHAIN \u00d7' + chain + '! ' : full.length === 4 ? 'BIG CLEAR! ' : '') + '+' + pts, t: 1.2 });
+      var base = 660 + full.length * 80 + (chain - 1) * 120;
+      if (full.length === 4 || chain > 1) { [0, 1, 2, 3].forEach(function (k) { setTimeout(function () { tone(base * Math.pow(1.19, k), 0.12, 'square', 0.05); }, k * 70); }); }
+      else tone(base, 0.12, 'square', 0.05);
+      updateHud();
+      return true;
+    }
+
+    // After a clear, every block drops straight down its column until it lands on something.
     function finishClear() {
-      var rows = clearing.rows;
-      grid = grid.filter(function (row, i) { return rows.indexOf(i) < 0; });
-      while (grid.length < ROWS + HIDDEN) grid.unshift(new Array(COLS).fill(null));
+      var rows = clearing.rows, chain = clearing.chain;
+      rows.forEach(function (y) { grid[y] = new Array(COLS).fill(null); });
       var before = level;
       lines += rows.length;
       level = 1 + Math.floor(lines / 10);
       if (level > before) { popups.push({ text: 'Level ' + level + '!', t: 1.4 }); tone(392, 0.1, 'triangle', 0.06, 784); }
       clearing = null;
+      var moves = [], far = 0;
+      for (var c = 0; c < COLS; c++) {
+        var land = ROWS + HIDDEN - 1;
+        for (var y = ROWS + HIDDEN - 1; y >= 0; y--) {
+          var k = grid[y][c];
+          if (!k) continue;
+          if (land !== y) { grid[land][c] = k; grid[y][c] = null; moves.push({ x: c, from: y, to: land, kind: k }); far = Math.max(far, land - y); }
+          land--;
+        }
+      }
       updateHud();
-      spawn();
+      if (moves.length) {
+        var dur = Math.min(0.35, 0.08 + far * 0.03);
+        settling = { moves: moves, t: dur, dur: dur, chain: chain, at: {} };
+        moves.forEach(function (mv) { settling.at[mv.to + ',' + mv.x] = true; });
+      } else afterSettle(chain);
+    }
+    function afterSettle(chain) {
+      if (!startClears(chain + 1)) spawn();
     }
 
     // ---------- Loop ----------
     function update(dt) {
       for (var i = popups.length - 1; i >= 0; i--) { popups[i].t -= dt; if (popups[i].t <= 0) popups.splice(i, 1); }
       if (clearing) { clearing.t -= dt; if (clearing.t <= 0) finishClear(); return; }
+      if (settling) { settling.t -= dt; if (settling.t <= 0) { var ch = settling.chain; settling = null; tone(180, 0.05, 'triangle', 0.04); afterSettle(ch); } return; }
       if (!piece) return;
       repeatTick(dt);
       if (!piece || clearing) return;
@@ -569,10 +593,17 @@
       // settled blocks
       ctx.save(); rr(0, 0, bw, H, 10); ctx.clip();
       for (var r = HIDDEN; r < ROWS + HIDDEN; r++) for (var c = 0; c < COLS; c++) {
-        if (!grid[r][c]) continue;
+        if (!grid[r][c] || (settling && settling.at[r + ',' + c])) continue;
         var flash = clearing && clearing.rows.indexOf(r) >= 0;
         if (flash) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(clearing.t * 40)) + ')'; rr(c * CELL + 1, (r - HIDDEN) * CELL + 1, CELL - 2, CELL - 2, 5); ctx.fill(); }
         else cell(c * CELL, (r - HIDDEN) * CELL, grid[r][c]);
+      }
+      if (settling) {
+        var prog = 1 - settling.t / settling.dur; prog = prog * prog;   // speeds up as it falls
+        settling.moves.forEach(function (mv) {
+          var yy = mv.from + (mv.to - mv.from) * prog;
+          if (yy >= HIDDEN - 1) cell(mv.x * CELL, (yy - HIDDEN) * CELL, mv.kind);
+        });
       }
       if (piece) {
         var gy = ghostY(), m = piece.m;
@@ -697,8 +728,10 @@
 
     // For automated checks only
     if (location.hash === '#test') window.__drop = {
-      get s() { return { state: state, piece: piece, grid: grid, score: score, lines: lines, level: level, queue: queue, clearing: clearing }; },
+      get s() { return { state: state, piece: piece, grid: grid, score: score, lines: lines, level: level, queue: queue, settling: settling, clearing: clearing }; },
       press: press, release: release,
+      setRows: function (rows) { grid = emptyGrid(); rows.forEach(function (s, i) { var y = ROWS + HIDDEN - rows.length + i; for (var c = 0; c < COLS; c++) grid[y][c] = s[c] === '.' ? null : s[c] === 'I' ? 'I' : 'O'; }); },
+      clearNow: function () { piece = null; return startClears(1); },
       fill: function (rows, gapCol) { for (var r = ROWS + HIDDEN - rows; r < ROWS + HIDDEN; r++) for (var c = 0; c < COLS; c++) grid[r][c] = c === gapCol ? null : 'O'; },
       setPiece: function (k) { spawn(k); }
     };

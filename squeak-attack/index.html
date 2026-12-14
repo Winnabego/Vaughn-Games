@@ -509,7 +509,7 @@
     Object.assign(G, {
       level: n, grid: L.grid, p: L.p, cats: [],
       mouse: { x: CX, y: CY, face: 1, sunk: 0 },
-      wave: 0, waves: L.p.waves, timeMax: L.p.time, time: L.p.time, hurry: false,
+      wave: 0, waves: L.p.waves, cleanup: 0, timeMax: L.p.time, time: L.p.time, hurry: false,
       catAcc: 0, nextWaveIn: 0, state: 'ready', deadT: 0, deathKind: null, trapAt: null, flash: 0,
     });
     spawnWave(true);
@@ -608,12 +608,15 @@
     if (all) trapWave();
   }
 
+  const CLEANUP_MS = 10000;
+  const cheeseLeft = () => { let n = 0; for (let i = 0; i < W * H; i++) if (G.grid[i] === CHEESE) n++; return n; };
+
   function trapWave() {
     for (const c of G.cats) G.grid[c.y * W + c.x] = CHEESE;
     G.cats = [];
     G.flash = 350;
     sfx.trap();
-    if (G.wave >= G.waves) setTimeout(() => { if (G && G.state === 'play') levelClear(); }, 450);
+    if (G.wave >= G.waves) G.cleanup = CLEANUP_MS; // last wave: a few seconds to eat the cheese
     else G.nextWaveIn = 1500;
     updateHUD();
   }
@@ -645,7 +648,7 @@
     }
     m.x = nx; m.y = ny;
     const now = G.grid[i];
-    if (now === CHEESE) { G.grid[i] = FLOOR; sfx.eat(); addScore(100); }
+    if (now === CHEESE) { G.grid[i] = FLOOR; sfx.eat(); addScore(100); if (G.cleanup > 0 && !cheeseLeft()) { G.cleanup = 0; setTimeout(() => { if (G && G.state === 'play') levelClear(); }, 450); return; } }
     else if (now === TRAP) { G.grid[i] = FLOOR; G.trapAt = [nx, ny]; killMouse('trap'); return; }
     else if (now === HOLE) { m.sunk = 3000; sfx.sink(); }
     checkTrapped();
@@ -803,7 +806,14 @@
   }
   function update(dt) {
     if (G.flash > 0) G.flash -= dt;
-    if (G.state === 'play') {
+    if (G.state === 'play' && G.cleanup > 0) {
+      // Last wave trapped: the clock stops and the mouse has a moment to eat the cheese.
+      if (G.mouse.sunk > 0) G.mouse.sunk = Math.max(0, G.mouse.sunk - dt);
+      const before = Math.ceil(G.cleanup / 1000);
+      G.cleanup -= dt;
+      if (G.cleanup <= 0) { G.cleanup = 0; levelClear(); }
+      else if (Math.ceil(G.cleanup / 1000) !== before) updateHUD();
+    } else if (G.state === 'play') {
       if (!G.hurry) {
         G.time -= dt / 1000;
         if (G.time <= 0) { G.time = 0; G.hurry = true; sfx.hurry(); }
@@ -889,7 +899,7 @@
     lctx.clearRect(0, 0, livesCv.width, 16);
     for (let k = 0; k < shown; k++) lctx.drawImage(SPR.mouseR, k * 16, 1);
     livesCv.title = `${n} ${n === 1 ? 'life' : 'lives'}`;
-    $('#titleText').textContent = G && G.wave ? `${GAME_NAME} - Level ${lv}, wave ${Math.min(G.wave, G.waves)} of ${G.waves}` : GAME_NAME;
+    $('#titleText').textContent = G && G.cleanup > 0 ? `All cats trapped! Grab the cheese: ${Math.ceil(G.cleanup / 1000)}s` : G && G.wave ? `${GAME_NAME} - Level ${lv}, wave ${Math.min(G.wave, G.waves)} of ${G.waves}` : GAME_NAME;
     $('#miPause').disabled = !G || (G.state !== 'play' && G.state !== 'paused');
   }
 
@@ -999,7 +1009,7 @@
         <ul>
           <li>Clear every wave of cats to finish the level. There are ${LEVELS} levels.</li>
           <li>Time left on the clock is a bonus. When it runs out, the cats speed up.</li>
-          <li>Cheese still on the board at the end is worth 50.</li>
+          <li>After the last wave is trapped, the clock stops and you get 10 seconds to eat the cheese. Cheese still on the board after that is worth 50.</li>
           <li>An extra life every ${EXTRA_LIFE_EVERY} points.</li>
         </ul>`,
       buttons: [{ label: 'OK', def: true, fn: resumeAfterMenu }],

@@ -1,0 +1,15 @@
+{
+  "id": "/block-drop/",
+  "name": "Block Drop",
+  "short_name": "Block Drop",
+  "start_url": "/block-drop/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121527",
+  "theme_color": "#121527",
+  "icons": [
+    { "src": "/block-drop/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/block-drop/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/block-drop/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

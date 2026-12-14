@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a52"/><stop offset="1" stop-color="#0e1122"/></linearGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5a6ff"/><stop offset="1" stop-color="#8f55d6"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be3ff"/><stop offset="1" stop-color="#2d9fc9"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbf80"/><stop offset="1" stop-color="#db7d2c"/></linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ef0a6"/><stop offset="1" stop-color="#3fae52"/></linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9aa8"/><stop offset="1" stop-color="#d04860"/></linearGradient>
+    <g id="sq"><rect x="3" y="3" width="66" height="66" rx="14"/></g>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- falling T -->
+  <g fill="url(#a)"><use href="#sq" x="184" y="56"/><use href="#sq" x="256" y="56"/><use href="#sq" x="328" y="56"/><use href="#sq" x="256" y="128"/></g>
+  <!-- ghost -->
+  <g fill="none" stroke="#d5a6ff" stroke-opacity="0.45" stroke-width="5"><rect x="190" y="230" width="60" height="60" rx="12"/><rect x="262" y="230" width="60" height="60" rx="12"/><rect x="334" y="230" width="60" height="60" rx="12"/><rect x="262" y="302" width="60" height="60" rx="12"/></g>
+  <!-- stack -->
+  <g fill="url(#b)"><use href="#sq" x="40" y="368"/><use href="#sq" x="40" y="296"/><use href="#sq" x="40" y="224"/><use href="#sq" x="40" y="152"/></g>
+  <g fill="url(#c)"><use href="#sq" x="112" y="368"/><use href="#sq" x="112" y="296"/><use href="#sq" x="184" y="368"/><use href="#sq" x="112" y="224"/></g>
+  <g fill="url(#d)"><use href="#sq" x="184" y="440"/><use href="#sq" x="256" y="440"/><use href="#sq" x="256" y="368"/><use href="#sq" x="328" y="368"/></g>
+  <g fill="url(#e)"><use href="#sq" x="400" y="440"/><use href="#sq" x="400" y="368"/><use href="#sq" x="328" y="440"/><use href="#sq" x="40" y="440"/><use href="#sq" x="112" y="440"/></g>
+  <g fill="#fff" opacity="0.3">
+    <rect x="198" y="68" width="44" height="9" rx="4.5"/><rect x="270" y="68" width="44" height="9" rx="4.5"/><rect x="342" y="68" width="44" height="9" rx="4.5"/><rect x="270" y="140" width="44" height="9" rx="4.5"/>
+  </g>
+</svg>
